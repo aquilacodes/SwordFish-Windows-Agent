@@ -1,0 +1,78 @@
+name: UI snapshots
+
+# Screenshots every page in light and dark mode on a Windows runner, so UI changes can be
+# reviewed without a Windows PC. The PNGs are uploaded as the "ui-snapshots" artifact.
+
+on:
+  pull_request:
+    paths:
+      - 'src/SwordFish.App/**'
+      - '.github/workflows/ui-snapshots.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  snapshots:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build
+        run: dotnet publish src/SwordFish.App/SwordFish.App.csproj -p:PublishProfile=FrameworkDependent
+
+      - name: Take screenshots
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          Write-Host "Screen is $($screen.Width)x$($screen.Height)"
+          $w = [Math]::Min(1180, $screen.Width)
+          $h = [Math]::Min(780, $screen.Height - 40)
+          $exe = Resolve-Path artifacts/framework-dependent/SwordFish.exe
+          $out = New-Item -ItemType Directory -Force snapshots
+          $personalize = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
+          New-Item -Force $personalize -ErrorAction SilentlyContinue | Out-Null
+
+          $jpeg = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object MimeType -eq 'image/jpeg'
+          $quality = New-Object System.Drawing.Imaging.EncoderParameters 1
+          $quality.Param[0] = New-Object System.Drawing.Imaging.EncoderParameter ([System.Drawing.Imaging.Encoder]::Quality), 75L
+
+          foreach ($theme in 'light', 'dark') {
+            Set-ItemProperty $personalize AppsUseLightTheme ([int]($theme -eq 'light')) -Type DWord
+            foreach ($page in 'Health', 'Startup', 'Junk', 'Registry', 'Safety') {
+              $p = Start-Process $exe -ArgumentList '--page', $page, '--window', "0,0,$w,$h" -PassThru
+              Start-Sleep -Seconds 18
+              $bmp = New-Object System.Drawing.Bitmap $w, $h
+              $g = [System.Drawing.Graphics]::FromImage($bmp)
+              $g.CopyFromScreen(0, 0, 0, 0, $bmp.Size)
+              $name = "$theme-$($page.ToLower())"
+              $bmp.Save("$out/$name.png", [System.Drawing.Imaging.ImageFormat]::Png)
+
+              # Also print a JPEG into the log, so the run can be reviewed without downloading the artifact.
+              $ms = New-Object System.IO.MemoryStream
+              $bmp.Save($ms, $jpeg, $quality)
+              $b64 = [Convert]::ToBase64String($ms.ToArray())
+              Write-Host "SNAPSHOT-BEGIN $name"
+              for ($i = 0; $i -lt $b64.Length; $i += 8000) { Write-Host $b64.Substring($i, [Math]::Min(8000, $b64.Length - $i)) }
+              Write-Host "SNAPSHOT-END $name"
+
+              $g.Dispose(); $bmp.Dispose()
+              Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+              Start-Sleep -Seconds 1
+            }
+          }
+
+          $crash = Join-Path $env:LOCALAPPDATA 'SwordFish\crash.log'
+          if (Test-Path $crash) { Get-Content $crash; throw 'SwordFish hit an error while taking screenshots' }
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ui-snapshots
+          path: snapshots/

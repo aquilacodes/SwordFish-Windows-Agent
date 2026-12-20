@@ -7,67 +7,64 @@
              xmlns:sys="clr-namespace:System;assembly=System.Runtime"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=vm:RegistryViewModel}">
-    <DockPanel>
-        <StackPanel DockPanel.Dock="Top">
-            <TextBlock Text="Registry" Style="{StaticResource PageTitle}" />
-            <TextBlock Text="{Binding Summary}" Style="{StaticResource PageSummary}" />
-            <Border Style="{StaticResource MessageBanner}">
-                <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,40,32" Focusable="False">
+        <StackPanel MaxWidth="1000" HorizontalAlignment="Left">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock Text="{Binding Summary}" Style="{StaticResource PageSummary}" />
+                    <TextBlock Text="Removing entries needs administrator rights, because a restore point is made first."
+                               Style="{StaticResource Caption}" Margin="0,6,0,0"
+                               Visibility="{Binding NeedsElevation, Converter={StaticResource BoolToVisibility}}" />
+                </StackPanel>
+                <Button Grid.Column="1" Command="{Binding RemoveCommand}" Style="{DynamicResource AccentButtonStyle}"
+                        Padding="16,6" Margin="24,0,0,0" VerticalAlignment="Top" Content="Remove selected" />
+            </Grid>
+            <Border Style="{StaticResource InfoBar}">
+                <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource InfoBarContent}" />
+            </Border>
+
+            <StackPanel Orientation="Horizontal" Margin="0,20,0,8">
+                <Button Content="Select all" Command="{Binding SelectAllCommand}" Padding="10,4">
+                    <Button.CommandParameter><sys:Boolean>True</sys:Boolean></Button.CommandParameter>
+                </Button>
+                <Button Content="Select none" Command="{Binding SelectAllCommand}" Padding="10,4" Margin="8,0,0,0">
+                    <Button.CommandParameter><sys:Boolean>False</sys:Boolean></Button.CommandParameter>
+                </Button>
+            </StackPanel>
+
+            <Border Style="{StaticResource Group}">
+                <ItemsControl ItemsSource="{Binding Findings}" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:FindingRow}">
+                            <Border Style="{StaticResource GroupRow}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="36" />
+                                        <ColumnDefinition Width="32" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <CheckBox IsChecked="{Binding IsSelected}" VerticalAlignment="Top" Margin="0,-4,0,0" MinWidth="0" Padding="0"
+                                              AutomationProperties.Name="{Binding Title}" />
+                                    <TextBlock Grid.Column="1" Style="{StaticResource Glyph}" VerticalAlignment="Top" Margin="0,1,0,0"
+                                               Text="{Binding Severity, Converter={StaticResource StatusGlyph}}"
+                                               Foreground="{Binding Severity, Converter={StaticResource StatusBrush}}" />
+                                    <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Title}" Style="{StaticResource RowTitle}" />
+                                        <TextBlock Text="{Binding Detail}" Style="{StaticResource Caption}" Margin="0,2,0,0" />
+                                        <TextBlock Text="{Binding FullKeyPath}" Style="{StaticResource Caption}" Margin="0,2,0,0"
+                                                   Foreground="{DynamicResource TextFillColorTertiaryBrush}" TextTrimming="CharacterEllipsis"
+                                                   TextWrapping="NoWrap" ToolTip="{Binding FullKeyPath}" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
             </Border>
         </StackPanel>
-        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,4,0,12">
-            <Button Command="{Binding RemoveCommand}" Style="{DynamicResource AccentButtonStyle}" Padding="16,6">
-                <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="&#xE74D;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                    <TextBlock Text="Remove selected" />
-                </StackPanel>
-            </Button>
-            <Button Content="Select all" Command="{Binding SelectAllCommand}" Margin="8,0,0,0">
-                <Button.CommandParameter><sys:Boolean>True</sys:Boolean></Button.CommandParameter>
-            </Button>
-            <Button Content="Select none" Command="{Binding SelectAllCommand}" Margin="8,0,0,0">
-                <Button.CommandParameter><sys:Boolean>False</sys:Boolean></Button.CommandParameter>
-            </Button>
-            <TextBlock Text="Needs administrator rights, for the restore point." Opacity="0.7" VerticalAlignment="Center" Margin="16,0,0,0"
-                       Visibility="{Binding NeedsElevation, Converter={StaticResource BoolToVisibility}}" />
-        </StackPanel>
-        <DataGrid ItemsSource="{Binding Findings}" AutoGenerateColumns="False"
-                  HeadersVisibility="Column" GridLinesVisibility="None" CanUserAddRows="False" Margin="0,0,12,4">
-            <DataGrid.Columns>
-                <DataGridTemplateColumn Header="" Width="40">
-                    <DataGridTemplateColumn.CellTemplate>
-                        <DataTemplate DataType="{x:Type vm:FindingRow}">
-                            <CheckBox IsChecked="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Center"
-                                      AutomationProperties.Name="{Binding Title}" />
-                        </DataTemplate>
-                    </DataGridTemplateColumn.CellTemplate>
-                </DataGridTemplateColumn>
-                <DataGridTemplateColumn Header="" Width="24" SortMemberPath="Severity" IsReadOnly="True">
-                    <DataGridTemplateColumn.CellTemplate>
-                        <DataTemplate DataType="{x:Type vm:FindingRow}">
-                            <Ellipse Width="8" Height="8" Fill="{Binding Severity, Converter={StaticResource StatusBrush}}" ToolTip="{Binding Severity}" />
-                        </DataTemplate>
-                    </DataGridTemplateColumn.CellTemplate>
-                </DataGridTemplateColumn>
-                <DataGridTemplateColumn Header="Finding" Width="2*" SortMemberPath="Title" IsReadOnly="True">
-                    <DataGridTemplateColumn.CellTemplate>
-                        <DataTemplate DataType="{x:Type vm:FindingRow}">
-                            <StackPanel Margin="0,4">
-                                <TextBlock Text="{Binding Title}" TextWrapping="Wrap" />
-                                <TextBlock Text="{Binding Detail}" FontSize="11" Opacity="0.65" TextWrapping="Wrap" />
-                            </StackPanel>
-                        </DataTemplate>
-                    </DataGridTemplateColumn.CellTemplate>
-                </DataGridTemplateColumn>
-                <DataGridTemplateColumn Header="Key" Width="*" SortMemberPath="FullKeyPath" IsReadOnly="True">
-                    <DataGridTemplateColumn.CellTemplate>
-                        <DataTemplate DataType="{x:Type vm:FindingRow}">
-                            <TextBlock Text="{Binding FullKeyPath}" FontSize="11" FontFamily="Cascadia Mono, Consolas"
-                                       TextTrimming="CharacterEllipsis" ToolTip="{Binding FullKeyPath}" VerticalAlignment="Center" />
-                        </DataTemplate>
-                    </DataGridTemplateColumn.CellTemplate>
-                </DataGridTemplateColumn>
-            </DataGrid.Columns>
-        </DataGrid>
-    </DockPanel>
+    </ScrollViewer>
 </UserControl>

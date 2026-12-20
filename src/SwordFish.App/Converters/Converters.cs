@@ -53,35 +53,66 @@ public sealed class NullToCollapsedConverter : IValueConverter
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => throw new NotSupportedException();
 }
 
-/// <summary>Maps health impact, finding severity, a nullable "exists" flag or a score to a status colour.</summary>
+/// <summary>
+/// Maps health impact, finding severity, a "healthy" flag or a score to the theme's status colours
+/// (green, amber, red), so they match light and dark mode. With ConverterParameter "error", a bool
+/// means "is an error" instead of "is healthy".
+/// </summary>
 public sealed class StatusBrushConverter : IValueConverter
 {
-    public static readonly SolidColorBrush Good = Freeze(Color.FromRgb(0x0F, 0x9D, 0x58));
-    public static readonly SolidColorBrush Warn = Freeze(Color.FromRgb(0xE3, 0x8F, 0x00));
-    public static readonly SolidColorBrush Bad = Freeze(Color.FromRgb(0xD1, 0x34, 0x38));
-    public static readonly SolidColorBrush Neutral = Freeze(Color.FromRgb(0x8A, 0x8A, 0x8A));
+    private enum Level { Good, Warn, Bad, Neutral }
 
-    public object Convert(object value, Type targetType, object parameter, CultureInfo culture) => value switch
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture) => Brush(value switch
     {
-        HealthImpact.Good => Good,
-        HealthImpact.Minor => Warn,
-        HealthImpact.Major => Bad,
-        FindingSeverity.Medium => Bad,
-        FindingSeverity.Low => Warn,
-        FindingSeverity.Info => Neutral,
-        bool b => b ? Good : Bad,
-        int score => score >= 75 ? Good : score >= 55 ? Warn : Bad,
-        _ => Neutral,
-    };
+        HealthImpact.Good => Level.Good,
+        HealthImpact.Minor => Level.Warn,
+        HealthImpact.Major => Level.Bad,
+        FindingSeverity.Medium => Level.Bad,
+        FindingSeverity.Low => Level.Warn,
+        FindingSeverity.Info => Level.Neutral,
+        bool b when parameter is "error" => b ? Level.Bad : Level.Good,
+        bool b => b ? Level.Good : Level.Warn,
+        int score => score >= 75 ? Level.Good : score >= 55 ? Level.Warn : Level.Bad,
+        _ => Level.Neutral,
+    });
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => throw new NotSupportedException();
 
-    private static SolidColorBrush Freeze(Color color)
+    private static Brush Brush(Level level)
     {
-        var brush = new SolidColorBrush(color);
-        brush.Freeze();
-        return brush;
+        var (key, fallback) = level switch
+        {
+            Level.Good => ("SystemFillColorSuccessBrush", Color.FromRgb(0x0F, 0x7B, 0x0F)),
+            Level.Warn => ("SystemFillColorCautionBrush", Color.FromRgb(0x9D, 0x5D, 0x00)),
+            Level.Bad => ("SystemFillColorCriticalBrush", Color.FromRgb(0xC4, 0x2B, 0x1C)),
+            _ => ("TextFillColorSecondaryBrush", Color.FromRgb(0x80, 0x80, 0x80)),
+        };
+        return Application.Current?.TryFindResource(key) as Brush ?? new SolidColorBrush(fallback);
     }
+}
+
+/// <summary>Segoe Fluent Icons glyph for a status: check mark, warning or error.</summary>
+public sealed class StatusGlyphConverter : IValueConverter
+{
+    private const string Check = "\uE73E";
+    private const string Warning = "\uE7BA";
+    private const string Error = "\uEA39";
+    private const string Info = "\uE946";
+
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture) => value switch
+    {
+        HealthImpact.Good => Check,
+        HealthImpact.Minor => Warning,
+        HealthImpact.Major => Error,
+        FindingSeverity.Medium => Error,
+        FindingSeverity.Low => Warning,
+        FindingSeverity.Info => Info,
+        true => Error,   // MessageIsError
+        false => Check,
+        _ => Info,
+    };
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => throw new NotSupportedException();
 }
 
 public sealed class NotConverter : IValueConverter
@@ -91,9 +122,11 @@ public sealed class NotConverter : IValueConverter
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => value is not true;
 }
 
-public sealed class UndoneTextConverter : IValueConverter
+/// <summary>Visible only when the value is 0, for "nothing here yet" rows.</summary>
+public sealed class ZeroToVisibleConverter : IValueConverter
 {
-    public object Convert(object value, Type targetType, object parameter, CultureInfo culture) => value is true ? " · undone" : "";
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
+        value is 0 ? Visibility.Visible : Visibility.Collapsed;
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => throw new NotSupportedException();
 }

@@ -10,60 +10,181 @@
         <ResourceDictionary>
             <conv:BytesConverter x:Key="Bytes" />
             <conv:StatusBrushConverter x:Key="StatusBrush" />
+            <conv:StatusGlyphConverter x:Key="StatusGlyph" />
             <conv:InverseBoolToVisibilityConverter x:Key="InverseBoolToVisibility" />
             <conv:NullToCollapsedConverter x:Key="NullToCollapsed" />
-            <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
             <conv:NotConverter x:Key="Not" />
-            <conv:UndoneTextConverter x:Key="UndoneText" />
+            <conv:ZeroToVisibleConverter x:Key="ZeroToVisible" />
+            <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
 
             <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+            <FontFamily x:Key="DisplayFont">Segoe UI Variable Display, Segoe UI</FontFamily>
 
-            <Style x:Key="PageTitle" TargetType="TextBlock">
-                <Setter Property="FontSize" Value="28" />
-                <Setter Property="FontWeight" Value="SemiBold" />
-                <Setter Property="Margin" Value="0,0,0,4" />
-            </Style>
+            <!--
+                Type follows the Windows 11 ramp: Title 28, Subtitle 20, Body strong 14, Body 14, Caption 12.
+                Secondary text uses the theme's secondary text brush rather than opacity, so it stays legible on Mica.
+            -->
             <Style x:Key="PageSummary" TargetType="TextBlock">
                 <Setter Property="FontSize" Value="14" />
-                <Setter Property="Opacity" Value="0.75" />
                 <Setter Property="TextWrapping" Value="Wrap" />
-                <Setter Property="Margin" Value="0,0,0,20" />
+                <Setter Property="MaxWidth" Value="720" />
+                <Setter Property="HorizontalAlignment" Value="Left" />
+                <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
             </Style>
-            <Style x:Key="CardTitle" TargetType="TextBlock">
-                <Setter Property="FontSize" Value="12" />
-                <Setter Property="Opacity" Value="0.7" />
-                <Setter Property="Margin" Value="0,0,0,6" />
-            </Style>
-            <Style x:Key="CardValue" TargetType="TextBlock">
-                <Setter Property="FontSize" Value="20" />
+            <Style x:Key="SectionHeader" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="14" />
                 <Setter Property="FontWeight" Value="SemiBold" />
-                <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                <Setter Property="Margin" Value="0,24,0,8" />
             </Style>
-            <Style x:Key="Card" TargetType="Border">
+            <Style x:Key="RowTitle" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="14" />
+                <Setter Property="TextWrapping" Value="Wrap" />
+            </Style>
+            <Style x:Key="Caption" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="12" />
+                <Setter Property="TextWrapping" Value="Wrap" />
+                <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+            </Style>
+            <Style x:Key="Glyph" TargetType="TextBlock">
+                <Setter Property="FontFamily" Value="{StaticResource IconFont}" />
+                <Setter Property="FontSize" Value="16" />
+                <Setter Property="VerticalAlignment" Value="Center" />
+            </Style>
+
+            <!--
+                A group is one rounded surface holding a list of rows split by hairlines, like a Settings page,
+                instead of a separate card per item.
+            -->
+            <Style x:Key="Group" TargetType="Border">
                 <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
                 <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
                 <Setter Property="BorderThickness" Value="1" />
                 <Setter Property="CornerRadius" Value="8" />
-                <Setter Property="Padding" Value="16" />
-                <Setter Property="Margin" Value="0,0,12,12" />
             </Style>
-
-            <!-- Result banner shown at the top of a page after an action. DataContext is a PageViewModel. -->
-            <Style x:Key="MessageBanner" TargetType="Border">
-                <Setter Property="CornerRadius" Value="6" />
-                <Setter Property="Padding" Value="14,10" />
-                <Setter Property="Margin" Value="0,0,12,16" />
-                <Setter Property="BorderThickness" Value="1" />
-                <Setter Property="Background" Value="#1A0F9D58" />
-                <Setter Property="BorderBrush" Value="#660F9D58" />
-                <Setter Property="Visibility" Value="{Binding Message, Converter={StaticResource NullToCollapsed}}" />
+            <!-- A row inside a Group. Every row but the first draws the divider above it. -->
+            <Style x:Key="GroupRow" TargetType="Border">
+                <Setter Property="Padding" Value="16,12" />
+                <Setter Property="MinHeight" Value="56" />
+                <Setter Property="BorderBrush" Value="{DynamicResource DividerStrokeColorDefaultBrush}" />
+                <Setter Property="BorderThickness" Value="0,1,0,0" />
                 <Style.Triggers>
-                    <DataTrigger Binding="{Binding MessageIsError}" Value="True">
-                        <Setter Property="Background" Value="#1AD13438" />
-                        <Setter Property="BorderBrush" Value="#66D13438" />
+                    <DataTrigger Binding="{Binding RelativeSource={RelativeSource PreviousData}}" Value="{x:Null}">
+                        <Setter Property="BorderThickness" Value="0" />
                     </DataTrigger>
                 </Style.Triggers>
             </Style>
+            <!-- For hand-written rows in a StackPanel: the first one sets FirstRow instead. -->
+            <Style x:Key="StaticRow" TargetType="Border">
+                <Setter Property="Padding" Value="16,12" />
+                <Setter Property="MinHeight" Value="64" />
+                <Setter Property="BorderBrush" Value="{DynamicResource DividerStrokeColorDefaultBrush}" />
+                <Setter Property="BorderThickness" Value="0,1,0,0" />
+            </Style>
+            <Style x:Key="FirstRow" TargetType="Border" BasedOn="{StaticResource StaticRow}">
+                <Setter Property="BorderThickness" Value="0" />
+            </Style>
+
+            <!-- On/off switch, drawn from theme brushes so it follows light, dark and the accent colour. -->
+            <Style x:Key="ToggleSwitch" TargetType="CheckBox">
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="CheckBox">
+                            <StackPanel Orientation="Horizontal" Background="Transparent">
+                                <ContentPresenter VerticalAlignment="Center" Margin="0,0,12,0" MinWidth="24" />
+                                <Grid Width="40" Height="20" VerticalAlignment="Center">
+                                    <Border x:Name="Track" CornerRadius="10" BorderThickness="1"
+                                            BorderBrush="{DynamicResource ControlStrongStrokeColorDefaultBrush}"
+                                            Background="{DynamicResource ControlAltFillColorSecondaryBrush}" />
+                                    <Ellipse x:Name="Knob" Width="12" Height="12" Margin="4,0" HorizontalAlignment="Left"
+                                             Fill="{DynamicResource TextFillColorSecondaryBrush}" />
+                                </Grid>
+                            </StackPanel>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsChecked" Value="True">
+                                    <Setter TargetName="Track" Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                                    <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                                    <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right" />
+                                    <Setter TargetName="Knob" Property="Fill" Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
+                                </Trigger>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Knob" Property="Width" Value="14" />
+                                    <Setter TargetName="Knob" Property="Height" Value="14" />
+                                    <Setter TargetName="Knob" Property="Margin" Value="3,0" />
+                                </Trigger>
+                                <Trigger Property="IsKeyboardFocused" Value="True">
+                                    <Setter TargetName="Track" Property="BorderThickness" Value="2" />
+                                    <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource FocusStrokeColorOuterBrush}" />
+                                </Trigger>
+                                <Trigger Property="IsEnabled" Value="False">
+                                    <Setter Property="Opacity" Value="0.4" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <!-- Sidebar item, like the Settings app: hover fill, selected fill and an accent pill. -->
+            <Style x:Key="NavItem" TargetType="ListBoxItem">
+                <Setter Property="Margin" Value="0,2" />
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="ListBoxItem">
+                            <Grid>
+                                <Border x:Name="Fill" CornerRadius="4" Background="Transparent" Height="36" />
+                                <Border x:Name="Pill" Width="3" Height="16" CornerRadius="1.5" HorizontalAlignment="Left"
+                                        Background="{DynamicResource AccentFillColorDefaultBrush}" Visibility="Collapsed" />
+                                <ContentPresenter Margin="14,0,10,0" VerticalAlignment="Center" />
+                            </Grid>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Fill" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+                                </Trigger>
+                                <Trigger Property="IsSelected" Value="True">
+                                    <Setter TargetName="Fill" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+                                    <Setter TargetName="Pill" Property="Visibility" Value="Visible" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <!-- Windows 11 style info bar for the result of an action. DataContext is a PageViewModel. -->
+            <Style x:Key="InfoBar" TargetType="Border">
+                <Setter Property="CornerRadius" Value="4" />
+                <Setter Property="Padding" Value="14,10,6,10" />
+                <Setter Property="Margin" Value="0,16,0,0" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+                <Setter Property="Background" Value="{DynamicResource SystemFillColorSuccessBackgroundBrush}" />
+                <Setter Property="Visibility" Value="{Binding Message, Converter={StaticResource NullToCollapsed}}" />
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding MessageIsError}" Value="True">
+                        <Setter Property="Background" Value="{DynamicResource SystemFillColorCriticalBackgroundBrush}" />
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+            <DataTemplate x:Key="InfoBarContent">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Style="{StaticResource Glyph}" VerticalAlignment="Top" Margin="0,2,12,0"
+                               Text="{Binding MessageIsError, Converter={StaticResource StatusGlyph}}"
+                               Foreground="{Binding MessageIsError, Converter={StaticResource StatusBrush}, ConverterParameter=error}" />
+                    <TextBlock Grid.Column="1" Text="{Binding Message}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                    <Button Grid.Column="2" Command="{Binding DismissMessageCommand}" Background="Transparent" BorderThickness="0"
+                            Padding="8,4" Margin="8,0,0,0" VerticalAlignment="Top" ToolTip="Dismiss" AutomationProperties.Name="Dismiss">
+                        <TextBlock Text="&#xE711;" FontFamily="{StaticResource IconFont}" FontSize="12" />
+                    </Button>
+                </Grid>
+            </DataTemplate>
 
             <DataTemplate DataType="{x:Type vm:DashboardViewModel}"><views:DashboardView /></DataTemplate>
             <DataTemplate DataType="{x:Type vm:StartupViewModel}"><views:StartupView /></DataTemplate>

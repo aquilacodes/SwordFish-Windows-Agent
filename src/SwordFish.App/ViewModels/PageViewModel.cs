@@ -25,6 +25,9 @@ public abstract partial class PageViewModel(string title, string glyph) : Observ
     {
     }
 
+    [CommunityToolkit.Mvvm.Input.RelayCommand]
+    private void DismissMessage() => Message = null;
+
     protected void Report(string message, bool isError = false)
     {
         Message = message;

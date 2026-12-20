@@ -67,9 +67,36 @@ public partial class App : Application
 
         var viewModel = new MainViewModel(scanner, services);
         var window = new MainWindow { DataContext = viewModel };
+        ApplyDeveloperArguments(e.Args, window, viewModel);
         MainWindow = window;
         window.Show();
         viewModel.ScanCommand.Execute(null);
+    }
+
+    /// <summary>
+    /// <c>--page Startup</c> opens a page and <c>--window x,y,width,height</c> places the window.
+    /// Used by the UI snapshot workflow to take screenshots of each page.
+    /// </summary>
+    private static void ApplyDeveloperArguments(string[] args, Window window, MainViewModel viewModel)
+    {
+        for (var i = 0; i < args.Length - 1; i++)
+        {
+            switch (args[i])
+            {
+                case "--page":
+                    viewModel.SelectPage(args[i + 1]);
+                    break;
+                case "--window":
+                    var parts = args[i + 1].Split(',').Select(p => double.TryParse(p, System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : double.NaN).ToArray();
+                    if (parts.Length == 4 && parts.All(double.IsFinite))
+                    {
+                        window.WindowStartupLocation = WindowStartupLocation.Manual;
+                        (window.Left, window.Top, window.Width, window.Height) = (parts[0], parts[1], parts[2], parts[3]);
+                    }
+
+                    break;
+            }
+        }
     }
 
     /// <summary>Writes crash details to %LOCALAPPDATA%\SwordFish\crash.log so beta testers can send them in.</summary>

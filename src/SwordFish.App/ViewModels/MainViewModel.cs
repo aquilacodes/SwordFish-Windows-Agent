@@ -30,6 +30,16 @@ public sealed partial class MainViewModel : ObservableObject
 
     public string Version => App.Version;
 
+    /// <summary>Opens the page whose title starts with <paramref name="title"/> (used by --page).</summary>
+    public void SelectPage(string title)
+    {
+        var page = Pages.FirstOrDefault(p => p.Title.StartsWith(title, StringComparison.OrdinalIgnoreCase));
+        if (page is not null)
+        {
+            SelectedPage = page;
+        }
+    }
+
     public DashboardViewModel Dashboard { get; }
 
     public ObservableCollection<PageViewModel> Pages { get; }
@@ -38,7 +48,7 @@ public sealed partial class MainViewModel : ObservableObject
     public partial PageViewModel SelectedPage { get; set; }
 
     [ObservableProperty]
-    public partial string Status { get; set; } = "Ready";
+    public partial string Status { get; set; } = "Starting a scan…";
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ScanCommand))]
@@ -59,7 +69,7 @@ public sealed partial class MainViewModel : ObservableObject
                 page.Load(result);
             }
 
-            Status = $"Scan finished in {result.Duration.TotalSeconds:0.0}s · nothing was changed";
+            Status = $"Scanned at {result.CompletedAt:t}. Scans only read; nothing was changed.";
         }
         catch (Exception ex)
         {

@@ -6,63 +6,60 @@
              xmlns:vm="clr-namespace:SwordFish.App.ViewModels"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=vm:CleanupViewModel}">
-    <DockPanel>
-        <StackPanel DockPanel.Dock="Top">
-            <TextBlock Text="Junk files" Style="{StaticResource PageTitle}" />
-            <TextBlock Text="{Binding Summary}" Style="{StaticResource PageSummary}" />
-            <Border Style="{StaticResource MessageBanner}">
-                <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,40,32" Focusable="False">
+        <StackPanel MaxWidth="1000" HorizontalAlignment="Left">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding Summary}" Style="{StaticResource PageSummary}" />
+                <Button Grid.Column="1" Command="{Binding CleanCommand}" Style="{DynamicResource AccentButtonStyle}"
+                        Padding="16,6" Margin="24,0,0,0" VerticalAlignment="Top" Content="Clean selected" />
+            </Grid>
+            <Border Style="{StaticResource InfoBar}">
+                <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource InfoBarContent}" />
+            </Border>
+
+            <Border Style="{StaticResource Group}" Margin="0,20,0,0">
+                <ItemsControl ItemsSource="{Binding Categories}" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:JunkRow}">
+                            <Border Style="{StaticResource GroupRow}">
+                                <Border.ToolTip>
+                                    <ItemsControl ItemsSource="{Binding Category.Paths}" />
+                                </Border.ToolTip>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="36" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <CheckBox IsChecked="{Binding IsSelected}" IsEnabled="{Binding CanClean}" VerticalAlignment="Center"
+                                              MinWidth="0" Padding="0" AutomationProperties.Name="{Binding Category.Name}" />
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,16,0">
+                                        <TextBlock Text="{Binding Category.Name}" Style="{StaticResource RowTitle}" />
+                                        <TextBlock Text="{Binding Category.Description}" Style="{StaticResource Caption}" Margin="0,2,0,0" />
+                                        <TextBlock Text="Some of these files need administrator rights to clean." Style="{StaticResource Caption}"
+                                                   Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                                                   Visibility="{Binding NeedsAdminNote, Converter={StaticResource BoolToVisibility}}" />
+                                    </StackPanel>
+                                    <StackPanel x:Name="Size" Grid.Column="2" VerticalAlignment="Center" MinWidth="96">
+                                        <TextBlock Text="{Binding Category.ReclaimableBytes, Converter={StaticResource Bytes}}" HorizontalAlignment="Right"
+                                                   FontFamily="{StaticResource DisplayFont}" FontSize="20" FontWeight="SemiBold" />
+                                        <TextBlock Text="{Binding FilesText}" Style="{StaticResource Caption}" HorizontalAlignment="Right" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                            <DataTemplate.Triggers>
+                                <DataTrigger Binding="{Binding CanClean}" Value="False">
+                                    <Setter TargetName="Size" Property="Opacity" Value="0.45" />
+                                </DataTrigger>
+                            </DataTemplate.Triggers>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
             </Border>
         </StackPanel>
-        <Button DockPanel.Dock="Bottom" Command="{Binding CleanCommand}" Style="{DynamicResource AccentButtonStyle}"
-                HorizontalAlignment="Left" Padding="16,6" Margin="0,4,0,12">
-            <StackPanel Orientation="Horizontal">
-                <TextBlock Text="&#xE74D;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                <TextBlock Text="Clean selected" />
-            </StackPanel>
-        </Button>
-        <ScrollViewer VerticalScrollBarVisibility="Auto">
-            <ItemsControl ItemsSource="{Binding Categories}">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate DataType="{x:Type vm:JunkRow}">
-                        <Border Style="{StaticResource Card}">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <CheckBox IsChecked="{Binding IsSelected}" IsEnabled="{Binding CanClean}" VerticalAlignment="Center" Margin="0,0,8,0"
-                                          AutomationProperties.Name="{Binding Category.Name}" />
-                                <StackPanel Grid.Column="1">
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="{Binding Category.Name}" FontWeight="SemiBold" FontSize="15" />
-                                        <Border CornerRadius="4" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center"
-                                                Background="{DynamicResource SubtleFillColorSecondaryBrush}"
-                                                Visibility="{Binding Category.RequiresAdmin, Converter={StaticResource BoolToVisibility}}">
-                                            <TextBlock Text="Needs admin for a full clean" FontSize="11" />
-                                        </Border>
-                                    </StackPanel>
-                                    <TextBlock Text="{Binding Category.Description}" Opacity="0.75" Margin="0,2,0,0" TextWrapping="Wrap" />
-                                    <ItemsControl ItemsSource="{Binding Category.Paths}" Margin="0,6,0,0">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate>
-                                                <TextBlock Text="{Binding}" FontSize="11" Opacity="0.55" FontFamily="Cascadia Mono, Consolas" TextTrimming="CharacterEllipsis" />
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                </StackPanel>
-                                <StackPanel Grid.Column="2" Margin="24,0,0,0" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding Category.ReclaimableBytes, Converter={StaticResource Bytes}}" FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Right" />
-                                    <TextBlock FontSize="11" Opacity="0.65" HorizontalAlignment="Right">
-                                        <Run Text="{Binding Category.ReclaimableFileCount, Mode=OneWay}" /><Run Text=" files · " /><Run Text="{Binding Category.TotalBytes, Mode=OneWay, Converter={StaticResource Bytes}}" /><Run Text=" total" />
-                                    </TextBlock>
-                                </StackPanel>
-                            </Grid>
-                        </Border>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-        </ScrollViewer>
-    </DockPanel>
+    </ScrollViewer>
 </UserControl>

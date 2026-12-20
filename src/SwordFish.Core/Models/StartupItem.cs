@@ -20,6 +20,9 @@ public sealed record StartupItem
 
     public required string Command { get; init; }
 
+    /// <summary>The registry value name, or the file name (with extension) for Startup folder items.</summary>
+    public required string EntryName { get; init; }
+
     public required StartupSource Source { get; init; }
 
     public required StartupScope Scope { get; init; }
@@ -38,4 +41,7 @@ public sealed record StartupItem
     public bool? TargetExists { get; init; }
 
     public bool IsBroken => TargetExists == false;
+
+    /// <summary>RunOnce entries run a single time and can't be switched off like the others.</summary>
+    public bool CanToggle => Source != StartupSource.RegistryRunOnce;
 }

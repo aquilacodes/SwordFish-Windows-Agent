@@ -4,27 +4,54 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:SwordFish.App.ViewModels"
-             xmlns:models="clr-namespace:SwordFish.Core.Models;assembly=SwordFish.Core"
+             xmlns:sys="clr-namespace:System;assembly=System.Runtime"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=vm:RegistryViewModel}">
     <DockPanel>
         <StackPanel DockPanel.Dock="Top">
             <TextBlock Text="Registry" Style="{StaticResource PageTitle}" />
             <TextBlock Text="{Binding Summary}" Style="{StaticResource PageSummary}" />
+            <Border Style="{StaticResource MessageBanner}">
+                <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
+            </Border>
         </StackPanel>
-        <DataGrid ItemsSource="{Binding Findings}" AutoGenerateColumns="False" IsReadOnly="True"
-                  HeadersVisibility="Column" GridLinesVisibility="None" CanUserAddRows="False" Margin="0,0,12,12">
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,4,0,12">
+            <Button Command="{Binding RemoveCommand}" Style="{DynamicResource AccentButtonStyle}" Padding="16,6">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE74D;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <TextBlock Text="Remove selected" />
+                </StackPanel>
+            </Button>
+            <Button Content="Select all" Command="{Binding SelectAllCommand}" Margin="8,0,0,0">
+                <Button.CommandParameter><sys:Boolean>True</sys:Boolean></Button.CommandParameter>
+            </Button>
+            <Button Content="Select none" Command="{Binding SelectAllCommand}" Margin="8,0,0,0">
+                <Button.CommandParameter><sys:Boolean>False</sys:Boolean></Button.CommandParameter>
+            </Button>
+            <TextBlock Text="Needs administrator rights, for the restore point." Opacity="0.7" VerticalAlignment="Center" Margin="16,0,0,0"
+                       Visibility="{Binding NeedsElevation, Converter={StaticResource BoolToVisibility}}" />
+        </StackPanel>
+        <DataGrid ItemsSource="{Binding Findings}" AutoGenerateColumns="False"
+                  HeadersVisibility="Column" GridLinesVisibility="None" CanUserAddRows="False" Margin="0,0,12,4">
             <DataGrid.Columns>
-                <DataGridTemplateColumn Header="" Width="28" SortMemberPath="Severity">
+                <DataGridTemplateColumn Header="" Width="40">
                     <DataGridTemplateColumn.CellTemplate>
-                        <DataTemplate DataType="{x:Type models:RegistryFinding}">
+                        <DataTemplate DataType="{x:Type vm:FindingRow}">
+                            <CheckBox IsChecked="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Center"
+                                      AutomationProperties.Name="{Binding Title}" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Header="" Width="24" SortMemberPath="Severity" IsReadOnly="True">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate DataType="{x:Type vm:FindingRow}">
                             <Ellipse Width="8" Height="8" Fill="{Binding Severity, Converter={StaticResource StatusBrush}}" ToolTip="{Binding Severity}" />
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-                <DataGridTemplateColumn Header="Finding" Width="2*" SortMemberPath="Title">
+                <DataGridTemplateColumn Header="Finding" Width="2*" SortMemberPath="Title" IsReadOnly="True">
                     <DataGridTemplateColumn.CellTemplate>
-                        <DataTemplate DataType="{x:Type models:RegistryFinding}">
+                        <DataTemplate DataType="{x:Type vm:FindingRow}">
                             <StackPanel Margin="0,4">
                                 <TextBlock Text="{Binding Title}" TextWrapping="Wrap" />
                                 <TextBlock Text="{Binding Detail}" FontSize="11" Opacity="0.65" TextWrapping="Wrap" />
@@ -32,9 +59,9 @@
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-                <DataGridTemplateColumn Header="Key" Width="*" SortMemberPath="FullKeyPath">
+                <DataGridTemplateColumn Header="Key" Width="*" SortMemberPath="FullKeyPath" IsReadOnly="True">
                     <DataGridTemplateColumn.CellTemplate>
-                        <DataTemplate DataType="{x:Type models:RegistryFinding}">
+                        <DataTemplate DataType="{x:Type vm:FindingRow}">
                             <TextBlock Text="{Binding FullKeyPath}" FontSize="11" FontFamily="Cascadia Mono, Consolas"
                                        TextTrimming="CharacterEllipsis" ToolTip="{Binding FullKeyPath}" VerticalAlignment="Center" />
                         </DataTemplate>

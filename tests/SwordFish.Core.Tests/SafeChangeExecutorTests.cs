@@ -1,5 +1,6 @@
 using SwordFish.Core.Abstractions;
 using SwordFish.Core.Safety;
+using SwordFish.Core.Tests.Fakes;
 
 namespace SwordFish.Core.Tests;
 
@@ -56,13 +57,14 @@ public sealed class SafeChangeExecutorTests : IDisposable
     }
 
     [Fact]
-    public async Task CanProceedWithoutRestorePointWhenThePlanAllowsIt()
+    public async Task SkipsTheRestorePointWhenThePlanDoesNotNeedOne()
     {
         _restore.Succeeds = false;
 
         var outcome = await Executor.ExecuteAsync(Plan(requireRestore: false), _ => Task.CompletedTask);
 
         Assert.True(outcome.Applied);
+        Assert.Equal(0, _restore.Calls);
         Assert.Equal(1, _backup.Calls);
     }
 
@@ -88,40 +90,5 @@ public sealed class SafeChangeExecutorTests : IDisposable
         Assert.False(outcome.Applied);
         Assert.Contains("boom", outcome.Error);
         Assert.Single(Directory.GetFiles(outcome.BackupFolder, "*.reg"));
-    }
-
-    private sealed class FakeRestorePoints : IRestorePointService
-    {
-        public bool Succeeds { get; set; } = true;
-
-        public Action? OnCreate { get; set; }
-
-        public Task<SafetyStepResult> CreateAsync(string description, CancellationToken cancellationToken = default)
-        {
-            OnCreate?.Invoke();
-            return Task.FromResult(Succeeds ? SafetyStepResult.Ok("created") : SafetyStepResult.Fail("System Protection is off"));
-        }
-    }
-
-    private sealed class FakeBackup : IRegistryBackupService
-    {
-        public bool Succeeds { get; set; } = true;
-
-        public int Calls { get; private set; }
-
-        public Action? OnExport { get; set; }
-
-        public async Task<SafetyStepResult> ExportAsync(Hive hive, string keyPath, string destinationFile, CancellationToken cancellationToken = default)
-        {
-            Calls++;
-            OnExport?.Invoke();
-            if (!Succeeds)
-            {
-                return SafetyStepResult.Fail("access denied");
-            }
-
-            await File.WriteAllTextAsync(destinationFile, "Windows Registry Editor Version 5.00", cancellationToken);
-            return SafetyStepResult.Ok("ok", destinationFile);
-        }
     }
 }

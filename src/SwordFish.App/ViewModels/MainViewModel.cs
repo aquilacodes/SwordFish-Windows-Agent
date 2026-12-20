@@ -9,13 +9,24 @@ public sealed partial class MainViewModel : ObservableObject
 {
     private readonly SystemScanService _scanner;
 
-    public MainViewModel(SystemScanService scanner, SafetyViewModel safety)
+    public MainViewModel(SystemScanService scanner, AppServices services)
     {
         _scanner = scanner;
+        Func<Task> rescan = () => ScanCommand.ExecuteAsync(null);
         Dashboard = new DashboardViewModel();
-        Pages = [Dashboard, new StartupViewModel(), new CleanupViewModel(), new RegistryViewModel(), safety];
+        Safety = new SafetyViewModel(services);
+        Pages =
+        [
+            Dashboard,
+            new StartupViewModel(services.Startup, rescan),
+            new CleanupViewModel(services.Junk, rescan),
+            new RegistryViewModel(services.Registry, rescan),
+            Safety,
+        ];
         SelectedPage = Dashboard;
     }
+
+    public SafetyViewModel Safety { get; }
 
     public DashboardViewModel Dashboard { get; }
 

@@ -4,35 +4,47 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:SwordFish.App.ViewModels"
-             xmlns:models="clr-namespace:SwordFish.Core.Models;assembly=SwordFish.Core"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=vm:CleanupViewModel}">
     <DockPanel>
         <StackPanel DockPanel.Dock="Top">
             <TextBlock Text="Junk files" Style="{StaticResource PageTitle}" />
             <TextBlock Text="{Binding Summary}" Style="{StaticResource PageSummary}" />
+            <Border Style="{StaticResource MessageBanner}">
+                <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
+            </Border>
         </StackPanel>
+        <Button DockPanel.Dock="Bottom" Command="{Binding CleanCommand}" Style="{DynamicResource AccentButtonStyle}"
+                HorizontalAlignment="Left" Padding="16,6" Margin="0,4,0,12">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="&#xE74D;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                <TextBlock Text="Clean selected" />
+            </StackPanel>
+        </Button>
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <ItemsControl ItemsSource="{Binding Categories}">
                 <ItemsControl.ItemTemplate>
-                    <DataTemplate DataType="{x:Type models:JunkCategory}">
+                    <DataTemplate DataType="{x:Type vm:JunkRow}">
                         <Border Style="{StaticResource Card}">
                             <Grid>
                                 <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <StackPanel>
+                                <CheckBox IsChecked="{Binding IsSelected}" IsEnabled="{Binding CanClean}" VerticalAlignment="Center" Margin="0,0,8,0"
+                                          AutomationProperties.Name="{Binding Category.Name}" />
+                                <StackPanel Grid.Column="1">
                                     <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="15" />
+                                        <TextBlock Text="{Binding Category.Name}" FontWeight="SemiBold" FontSize="15" />
                                         <Border CornerRadius="4" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center"
                                                 Background="{DynamicResource SubtleFillColorSecondaryBrush}"
-                                                Visibility="{Binding RequiresAdmin, Converter={StaticResource BoolToVisibility}}">
-                                            <TextBlock Text="Needs admin for a full count" FontSize="11" />
+                                                Visibility="{Binding Category.RequiresAdmin, Converter={StaticResource BoolToVisibility}}">
+                                            <TextBlock Text="Needs admin for a full clean" FontSize="11" />
                                         </Border>
                                     </StackPanel>
-                                    <TextBlock Text="{Binding Description}" Opacity="0.75" Margin="0,2,0,0" TextWrapping="Wrap" />
-                                    <ItemsControl ItemsSource="{Binding Paths}" Margin="0,6,0,0">
+                                    <TextBlock Text="{Binding Category.Description}" Opacity="0.75" Margin="0,2,0,0" TextWrapping="Wrap" />
+                                    <ItemsControl ItemsSource="{Binding Category.Paths}" Margin="0,6,0,0">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
                                                 <TextBlock Text="{Binding}" FontSize="11" Opacity="0.55" FontFamily="Cascadia Mono, Consolas" TextTrimming="CharacterEllipsis" />
@@ -40,10 +52,10 @@
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
                                 </StackPanel>
-                                <StackPanel Grid.Column="1" Margin="24,0,0,0" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding ReclaimableBytes, Converter={StaticResource Bytes}}" FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Right" />
+                                <StackPanel Grid.Column="2" Margin="24,0,0,0" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Category.ReclaimableBytes, Converter={StaticResource Bytes}}" FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Right" />
                                     <TextBlock FontSize="11" Opacity="0.65" HorizontalAlignment="Right">
-                                        <Run Text="{Binding ReclaimableFileCount, Mode=OneWay}" /><Run Text=" files · " /><Run Text="{Binding TotalBytes, Mode=OneWay, Converter={StaticResource Bytes}}" /><Run Text=" total" />
+                                        <Run Text="{Binding Category.ReclaimableFileCount, Mode=OneWay}" /><Run Text=" files · " /><Run Text="{Binding Category.TotalBytes, Mode=OneWay, Converter={StaticResource Bytes}}" /><Run Text=" total" />
                                     </TextBlock>
                                 </StackPanel>
                             </Grid>

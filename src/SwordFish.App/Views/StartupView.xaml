@@ -10,8 +10,11 @@
         <StackPanel DockPanel.Dock="Top">
             <TextBlock Text="Startup apps" Style="{StaticResource PageTitle}" />
             <TextBlock Text="{Binding Summary}" Style="{StaticResource PageSummary}" />
+            <Border Style="{StaticResource MessageBanner}">
+                <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
+            </Border>
         </StackPanel>
-        <DataGrid ItemsSource="{Binding Items}" AutoGenerateColumns="False" IsReadOnly="True"
+        <DataGrid x:Name="Grid" ItemsSource="{Binding Items}" AutoGenerateColumns="False" IsReadOnly="True"
                   HeadersVisibility="Column" GridLinesVisibility="None" CanUserAddRows="False" Margin="0,0,12,12">
             <DataGrid.Columns>
                 <DataGridTemplateColumn Header="Status" Width="150" SortMemberPath="Status">
@@ -32,6 +35,16 @@
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate DataType="{x:Type vm:StartupRow}">
                             <TextBlock Text="{Binding Command}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Location}" VerticalAlignment="Center" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Header="" Width="100">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate DataType="{x:Type vm:StartupRow}">
+                            <Button Content="{Binding ActionText}" MinWidth="80" Margin="0,2"
+                                    Command="{Binding DataContext.ToggleCommand, ElementName=Grid}" CommandParameter="{Binding}"
+                                    Visibility="{Binding CanToggle, Converter={StaticResource BoolToVisibility}}"
+                                    AutomationProperties.Name="{Binding ActionText}" />
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>

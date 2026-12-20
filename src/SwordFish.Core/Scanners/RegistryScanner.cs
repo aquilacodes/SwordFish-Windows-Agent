@@ -36,7 +36,7 @@ public sealed class RegistryScanner(IRegistryReader registry, IFileSystem fileSy
                 Kind = RegistryFindingKind.BrokenStartupEntry,
                 Hive = i.Scope == StartupScope.CurrentUser ? Hive.CurrentUser : Hive.LocalMachine,
                 KeyPath = i.Location[5..], // strip "HKCU\" / "HKLM\"
-                ValueName = i.Name,
+                ValueName = i.EntryName,
                 Title = $"Startup entry \"{i.Name}\" points to a missing program",
                 Detail = $"Windows tries to run {i.TargetPath} at sign-in, but the file is gone.",
                 MissingTarget = i.TargetPath,

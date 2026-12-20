@@ -1,0 +1,56 @@
+<UserControl x:Class="SwordFish.App.Views.CleanupView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:SwordFish.App.ViewModels"
+             xmlns:models="clr-namespace:SwordFish.Core.Models;assembly=SwordFish.Core"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:CleanupViewModel}">
+    <DockPanel>
+        <StackPanel DockPanel.Dock="Top">
+            <TextBlock Text="Junk files" Style="{StaticResource PageTitle}" />
+            <TextBlock Text="{Binding Summary}" Style="{StaticResource PageSummary}" />
+        </StackPanel>
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <ItemsControl ItemsSource="{Binding Categories}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type models:JunkCategory}">
+                        <Border Style="{StaticResource Card}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="15" />
+                                        <Border CornerRadius="4" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center"
+                                                Background="{DynamicResource SubtleFillColorSecondaryBrush}"
+                                                Visibility="{Binding RequiresAdmin, Converter={StaticResource BoolToVisibility}}">
+                                            <TextBlock Text="Needs admin for a full count" FontSize="11" />
+                                        </Border>
+                                    </StackPanel>
+                                    <TextBlock Text="{Binding Description}" Opacity="0.75" Margin="0,2,0,0" TextWrapping="Wrap" />
+                                    <ItemsControl ItemsSource="{Binding Paths}" Margin="0,6,0,0">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding}" FontSize="11" Opacity="0.55" FontFamily="Cascadia Mono, Consolas" TextTrimming="CharacterEllipsis" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Margin="24,0,0,0" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding ReclaimableBytes, Converter={StaticResource Bytes}}" FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Right" />
+                                    <TextBlock FontSize="11" Opacity="0.65" HorizontalAlignment="Right">
+                                        <Run Text="{Binding ReclaimableFileCount, Mode=OneWay}" /><Run Text=" files · " /><Run Text="{Binding TotalBytes, Mode=OneWay, Converter={StaticResource Bytes}}" /><Run Text=" total" />
+                                    </TextBlock>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

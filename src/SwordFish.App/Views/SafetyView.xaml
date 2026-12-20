@@ -1,0 +1,46 @@
+<UserControl x:Class="SwordFish.App.Views.SafetyView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:SwordFish.App.ViewModels"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:SafetyViewModel}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel MaxWidth="760" HorizontalAlignment="Left">
+            <TextBlock Text="Safety" Style="{StaticResource PageTitle}" />
+            <TextBlock Style="{StaticResource PageSummary}"
+                       Text="Scanning only reads your system. Before SwordFish ever changes anything, it creates a System Restore point and saves a .reg backup of every registry key involved. If either backup fails, the change is not made." />
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="Administrator rights" FontWeight="SemiBold" FontSize="15" />
+                    <TextBlock Text="{Binding ElevationText}" Opacity="0.75" TextWrapping="Wrap" Margin="0,4,0,10" />
+                    <Button Content="Restart as administrator" Command="{Binding RestartAsAdminCommand}" HorizontalAlignment="Left"
+                            Visibility="{Binding IsElevated, Converter={StaticResource InverseBoolToVisibility}}" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="System Restore" FontWeight="SemiBold" FontSize="15" />
+                    <TextBlock Opacity="0.75" TextWrapping="Wrap" Margin="0,4,0,10"
+                               Text="Create a restore point now, so you can roll Windows back to this moment from Settings > System > Recovery. Windows keeps at most one automatic point per day." />
+                    <Button Content="Create restore point" Command="{Binding CreateRestorePointCommand}" HorizontalAlignment="Left" />
+                    <TextBlock Text="{Binding RestoreStatus}" Margin="0,8,0,0" TextWrapping="Wrap"
+                               Visibility="{Binding RestoreStatus, Converter={StaticResource NullToCollapsed}}" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="Registry backups" FontWeight="SemiBold" FontSize="15" />
+                    <TextBlock Opacity="0.75" TextWrapping="Wrap" Margin="0,4,0,4"
+                               Text="Each change gets its own folder with .reg files and a manifest. Double-click a .reg file to put those keys back." />
+                    <TextBlock Text="{Binding BackupRoot}" FontFamily="Cascadia Mono, Consolas" FontSize="12" Opacity="0.65" Margin="0,0,0,10" TextWrapping="Wrap" />
+                    <Button Content="Open backups folder" Command="{Binding OpenBackupsCommand}" HorizontalAlignment="Left" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

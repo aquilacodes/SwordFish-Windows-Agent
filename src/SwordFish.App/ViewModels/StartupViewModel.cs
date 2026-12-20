@@ -12,22 +12,29 @@ public sealed record StartupRow(StartupItem Item)
 
     public string Command => Item.Command;
 
-    public string Status => Item.IsBroken ? "Missing program" : Item.IsEnabled ? "Enabled" : "Disabled";
+    public bool IsOn => Item.IsEnabled;
 
-    public bool IsHealthy => !Item.IsBroken;
+    public string OnOffText => Item.IsEnabled ? "On" : "Off";
+
+    public bool IsBroken => Item.IsBroken;
 
     public bool CanToggle => Item.CanToggle;
 
-    public string ActionText => Item.IsEnabled ? "Disable" : "Enable";
-
-    public string Scope => Item.Scope == StartupScope.CurrentUser ? "You" : "All users";
-
-    public string Where => Item.Source switch
+    public string Details
     {
-        StartupSource.StartupFolder => "Startup folder",
-        StartupSource.RegistryRunOnce => Item.Is32Bit ? "Registry · RunOnce (32-bit)" : "Registry · RunOnce",
-        _ => Item.Is32Bit ? "Registry · Run (32-bit)" : "Registry · Run",
-    };
+        get
+        {
+            var who = Item.Scope == StartupScope.CurrentUser ? "For you" : "For all users";
+            var where = Item.Source switch
+            {
+                StartupSource.StartupFolder => "Startup folder",
+                StartupSource.RegistryRunOnce => "registry, next sign-in only",
+                _ => Item.Is32Bit ? "registry (32-bit)" : "registry",
+            };
+            var details = $"{who}, from the {where}";
+            return Item.IsBroken ? $"{details}. Its program is missing; remove it on the Registry page." : details;
+        }
+    }
 
     public string Location => Item.Location;
 }
@@ -47,9 +54,7 @@ public sealed partial class StartupViewModel(StartupManager manager, Func<Task> 
         }
 
         var enabled = result.StartupItems.Count(i => i.IsEnabled);
-        var broken = result.StartupItems.Count(i => i.IsBroken);
-        Summary = $"{enabled} of {result.StartupItems.Count} apps start when you sign in. Disabling an app works like Task Manager: it stays installed and you can turn it back on here."
-                  + (broken > 0 ? $" {broken} point to programs that no longer exist; remove those on the Registry page." : "");
+        Summary = $"{enabled} of {result.StartupItems.Count} apps start when you sign in. Turning one off works like Task Manager: the app stays installed, it just waits until you open it.";
         OnPropertyChanged(nameof(Summary));
         Badge = enabled.ToString();
     }

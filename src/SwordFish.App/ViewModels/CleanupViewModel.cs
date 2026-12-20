@@ -14,6 +14,10 @@ public sealed partial class JunkRow(JunkCategory category) : ObservableObject
 
     public bool CanClean => Category.ReclaimableBytes > 0;
 
+    public bool NeedsAdminNote => Category.RequiresAdmin && !AppServices.IsElevated;
+
+    public string FilesText => Category.ReclaimableFileCount == 1 ? "1 file" : $"{Category.ReclaimableFileCount:N0} files";
+
     [ObservableProperty]
     public partial bool IsSelected { get; set; } = category.ReclaimableBytes > 0;
 }
@@ -33,8 +37,8 @@ public sealed partial class CleanupViewModel(JunkCleaner cleaner, Func<Task> res
         }
 
         var reclaimable = result.Junk.Sum(c => c.ReclaimableBytes);
-        Summary = $"{Format.Bytes(reclaimable)} could be freed. Only files older than {Core.Scanners.JunkScanner.MinimumAge.TotalHours:0} hours are counted, "
-                  + $"and cleaned files go to a quarantine for {Quarantine.RetentionPeriod.TotalDays:0} days first, so you can put them back.";
+        Summary = $"{Format.Bytes(reclaimable)} can be freed. Only files older than {Core.Scanners.JunkScanner.MinimumAge.TotalHours:0} hours count, "
+                  + $"and cleaned files wait in a quarantine for {Quarantine.RetentionPeriod.TotalDays:0} days, so you can put them back.";
         OnPropertyChanged(nameof(Summary));
         Badge = reclaimable > 0 ? Format.Bytes(reclaimable) : null;
     }

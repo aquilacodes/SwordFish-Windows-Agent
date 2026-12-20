@@ -16,6 +16,9 @@ public sealed class ScoreRing : FrameworkElement
     public static readonly DependencyProperty TrackBrushProperty = DependencyProperty.Register(
         nameof(TrackBrush), typeof(Brush), typeof(ScoreRing), new FrameworkPropertyMetadata(new SolidColorBrush(Color.FromArgb(0x30, 0x80, 0x80, 0x80)), FrameworkPropertyMetadataOptions.AffectsRender));
 
+    public static readonly DependencyProperty SecondaryForegroundProperty = DependencyProperty.Register(
+        nameof(SecondaryForeground), typeof(Brush), typeof(ScoreRing), new FrameworkPropertyMetadata(Brushes.Gray, FrameworkPropertyMetadataOptions.AffectsRender));
+
     public static readonly DependencyProperty ForegroundProperty = DependencyProperty.Register(
         nameof(Foreground), typeof(Brush), typeof(ScoreRing), new FrameworkPropertyMetadata(Brushes.Black, FrameworkPropertyMetadataOptions.AffectsRender | FrameworkPropertyMetadataOptions.Inherits));
 
@@ -37,6 +40,12 @@ public sealed class ScoreRing : FrameworkElement
         set => SetValue(TrackBrushProperty, value);
     }
 
+    public Brush SecondaryForeground
+    {
+        get => (Brush)GetValue(SecondaryForegroundProperty);
+        set => SetValue(SecondaryForegroundProperty, value);
+    }
+
     public Brush Foreground
     {
         get => (Brush)GetValue(ForegroundProperty);
@@ -51,7 +60,7 @@ public sealed class ScoreRing : FrameworkElement
             return;
         }
 
-        var thickness = size * 0.09;
+        var thickness = size * 0.06;
         var radius = (size - thickness) / 2;
         var center = new Point(ActualWidth / 2, ActualHeight / 2);
 
@@ -79,9 +88,13 @@ public sealed class ScoreRing : FrameworkElement
         }
 
         var dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
-        var text = new FormattedText(Value.ToString(CultureInfo.CurrentCulture), CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
-            new Typeface(new FontFamily("Segoe UI Variable Display, Segoe UI"), FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal),
-            size * 0.3, Foreground, dpi);
-        dc.DrawText(text, new Point(center.X - text.Width / 2, center.Y - text.Height / 2));
+        var display = new FontFamily("Segoe UI Variable Display, Segoe UI");
+        var number = new FormattedText(Value.ToString(CultureInfo.CurrentCulture), CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
+            new Typeface(display, FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal), size * 0.32, Foreground, dpi);
+        var caption = new FormattedText("of 100", CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
+            new Typeface(display, FontStyles.Normal, FontWeights.Normal, FontStretches.Normal), Math.Max(11, size * 0.075), SecondaryForeground, dpi);
+        var top = center.Y - (number.Height + caption.Height * 0.8) / 2;
+        dc.DrawText(number, new Point(center.X - number.Width / 2, top));
+        dc.DrawText(caption, new Point(center.X - caption.Width / 2, top + number.Height * 0.92));
     }
 }

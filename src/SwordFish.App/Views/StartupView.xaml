@@ -6,49 +6,46 @@
              xmlns:vm="clr-namespace:SwordFish.App.ViewModels"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=vm:StartupViewModel}">
-    <DockPanel>
-        <StackPanel DockPanel.Dock="Top">
-            <TextBlock Text="Startup apps" Style="{StaticResource PageTitle}" />
+    <ScrollViewer x:Name="Root" VerticalScrollBarVisibility="Auto" Padding="0,0,40,32" Focusable="False">
+        <StackPanel MaxWidth="1000" HorizontalAlignment="Left">
             <TextBlock Text="{Binding Summary}" Style="{StaticResource PageSummary}" />
-            <Border Style="{StaticResource MessageBanner}">
-                <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
+            <Border Style="{StaticResource InfoBar}">
+                <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource InfoBarContent}" />
+            </Border>
+
+            <Border Style="{StaticResource Group}" Margin="0,20,0,0">
+                <ItemsControl ItemsSource="{Binding Items}" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:StartupRow}">
+                            <Border Style="{StaticResource GroupRow}" ToolTip="{Binding Command}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="36" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock x:Name="Icon" Text="&#xECAA;" Style="{StaticResource Glyph}" />
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,16,0">
+                                        <TextBlock Text="{Binding Name}" Style="{StaticResource RowTitle}" />
+                                        <TextBlock Text="{Binding Details}" Style="{StaticResource Caption}" Margin="0,2,0,0" />
+                                    </StackPanel>
+                                    <CheckBox Grid.Column="2" Style="{StaticResource ToggleSwitch}" VerticalAlignment="Center"
+                                              Content="{Binding OnOffText}" IsChecked="{Binding IsOn, Mode=OneWay}"
+                                              IsEnabled="{Binding CanToggle}"
+                                              Command="{Binding DataContext.ToggleCommand, ElementName=Root}" CommandParameter="{Binding}"
+                                              AutomationProperties.Name="{Binding Name, StringFormat=Start {0} at sign-in}" />
+                                </Grid>
+                            </Border>
+                            <DataTemplate.Triggers>
+                                <DataTrigger Binding="{Binding IsBroken}" Value="True">
+                                    <Setter TargetName="Icon" Property="Text" Value="&#xE7BA;" />
+                                    <Setter TargetName="Icon" Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
+                                </DataTrigger>
+                            </DataTemplate.Triggers>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
             </Border>
         </StackPanel>
-        <DataGrid x:Name="Grid" ItemsSource="{Binding Items}" AutoGenerateColumns="False" IsReadOnly="True"
-                  HeadersVisibility="Column" GridLinesVisibility="None" CanUserAddRows="False" Margin="0,0,12,12">
-            <DataGrid.Columns>
-                <DataGridTemplateColumn Header="Status" Width="150" SortMemberPath="Status">
-                    <DataGridTemplateColumn.CellTemplate>
-                        <DataTemplate DataType="{x:Type vm:StartupRow}">
-                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <Ellipse Width="8" Height="8" Margin="0,0,8,0"
-                                         Fill="{Binding IsHealthy, Converter={StaticResource StatusBrush}}" />
-                                <TextBlock Text="{Binding Status}" />
-                            </StackPanel>
-                        </DataTemplate>
-                    </DataGridTemplateColumn.CellTemplate>
-                </DataGridTemplateColumn>
-                <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="200" />
-                <DataGridTextColumn Header="For" Binding="{Binding Scope}" Width="90" />
-                <DataGridTextColumn Header="Source" Binding="{Binding Where}" Width="180" />
-                <DataGridTemplateColumn Header="Command" Width="*" SortMemberPath="Command">
-                    <DataGridTemplateColumn.CellTemplate>
-                        <DataTemplate DataType="{x:Type vm:StartupRow}">
-                            <TextBlock Text="{Binding Command}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Location}" VerticalAlignment="Center" />
-                        </DataTemplate>
-                    </DataGridTemplateColumn.CellTemplate>
-                </DataGridTemplateColumn>
-                <DataGridTemplateColumn Header="" Width="100">
-                    <DataGridTemplateColumn.CellTemplate>
-                        <DataTemplate DataType="{x:Type vm:StartupRow}">
-                            <Button Content="{Binding ActionText}" MinWidth="80" Margin="0,2"
-                                    Command="{Binding DataContext.ToggleCommand, ElementName=Grid}" CommandParameter="{Binding}"
-                                    Visibility="{Binding CanToggle, Converter={StaticResource BoolToVisibility}}"
-                                    AutomationProperties.Name="{Binding ActionText}" />
-                        </DataTemplate>
-                    </DataGridTemplateColumn.CellTemplate>
-                </DataGridTemplateColumn>
-            </DataGrid.Columns>
-        </DataGrid>
-    </DockPanel>
+    </ScrollViewer>
 </UserControl>

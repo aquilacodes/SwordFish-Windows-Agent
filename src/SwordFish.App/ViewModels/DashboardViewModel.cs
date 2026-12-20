@@ -18,13 +18,16 @@ public sealed partial class DashboardViewModel() : PageViewModel("Health", "\uE9
     public partial int Score { get; set; }
 
     [ObservableProperty]
-    public partial string Grade { get; set; } = "Not scanned yet";
+    public partial string Grade { get; set; } = "Checking this PC";
 
     [ObservableProperty]
-    public partial string Headline { get; set; } = "Run a scan to check this PC's health. Scanning only reads; it changes nothing.";
+    public partial string Headline { get; set; } = "The first scan takes a few seconds. Scanning only reads; it changes nothing.";
 
     [ObservableProperty]
     public partial string OsLine { get; set; } = "";
+
+    [ObservableProperty]
+    public partial string MachineLine { get; set; } = "";
 
     [ObservableProperty]
     public partial string MemoryLine { get; set; } = "";
@@ -36,16 +39,13 @@ public sealed partial class DashboardViewModel() : PageViewModel("Health", "\uE9
     public partial string UptimeLine { get; set; } = "";
 
     [ObservableProperty]
+    public partial string StartupValue { get; set; } = "";
+
+    [ObservableProperty]
     public partial string StartupLine { get; set; } = "";
 
     [ObservableProperty]
     public partial string JunkLine { get; set; } = "";
-
-    [ObservableProperty]
-    public partial string RegistryLine { get; set; } = "";
-
-    [ObservableProperty]
-    public partial string ScanInfo { get; set; } = "";
 
     public ObservableCollection<HealthFactor> Factors { get; } = [];
 
@@ -58,18 +58,18 @@ public sealed partial class DashboardViewModel() : PageViewModel("Health", "\uE9
         Grade = result.Health.Grade;
         var issues = result.Health.Factors.Count(f => f.Penalty > 0);
         Headline = issues == 0
-            ? "Everything looks good. Nothing needs your attention."
-            : $"{issues} {(issues == 1 ? "thing" : "things")} could make this PC run better.";
+            ? "Nothing needs your attention."
+            : $"{issues} {(issues == 1 ? "thing" : "things")} could make this PC run better. They're listed below, biggest first.";
 
         var os = result.OperatingSystem;
-        OsLine = $"{os.ProductName} {os.DisplayVersion} (build {os.Build}) · {os.MachineName} · {os.ProcessorCount} logical processors";
-        MemoryLine = $"{Format.Bytes(result.Memory.TotalBytes - result.Memory.AvailableBytes)} of {Format.Bytes(result.Memory.TotalBytes)} in use";
+        OsLine = $"{os.ProductName} {os.DisplayVersion}, build {os.Build}".Replace("  ", " ");
+        MachineLine = $"{os.MachineName}, {os.ProcessorCount} logical processors";
+        MemoryLine = $"{Format.Bytes(result.Memory.TotalBytes - result.Memory.AvailableBytes)} of {Format.Bytes(result.Memory.TotalBytes)}";
         MemoryPercent = result.Memory.LoadFraction * 100;
         UptimeLine = Format.Duration(result.Uptime);
-        StartupLine = $"{result.StartupItems.Count(s => s.IsEnabled)} enabled of {result.StartupItems.Count}";
+        StartupValue = result.StartupItems.Count(s => s.IsEnabled).ToString();
+        StartupLine = $"of {result.StartupItems.Count} start at sign-in";
         JunkLine = Format.Bytes(result.Junk.Sum(j => j.ReclaimableBytes));
-        RegistryLine = $"{result.RegistryFindings.Count} stale entries";
-        ScanInfo = $"Last scan {result.CompletedAt:t}, took {result.Duration.TotalSeconds:0.0}s";
 
         Factors.Clear();
         foreach (var factor in result.Health.Factors.OrderByDescending(f => f.Penalty))

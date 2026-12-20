@@ -28,6 +28,8 @@ public sealed partial class MainViewModel : ObservableObject
 
     public SafetyViewModel Safety { get; }
 
+    public string Version => App.Version;
+
     public DashboardViewModel Dashboard { get; }
 
     public ObservableCollection<PageViewModel> Pages { get; }

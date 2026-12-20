@@ -25,6 +25,7 @@
                 <TextBlock Text="&#xE945;" FontFamily="{StaticResource IconFont}" FontSize="22" VerticalAlignment="Center"
                            Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
                 <TextBlock Text="SwordFish" FontSize="20" FontWeight="SemiBold" Margin="10,0,0,0" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding Version}" FontSize="11" Opacity="0.6" Margin="6,4,0,0" VerticalAlignment="Center" />
             </StackPanel>
 
             <Button DockPanel.Dock="Bottom" Command="{Binding ScanCommand}" Style="{DynamicResource AccentButtonStyle}"

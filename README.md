@@ -4,6 +4,17 @@ An all-in-one maintenance app for Windows 11: health dashboard, startup apps, ju
 
 > **Status: v0.2.** Scans are read-only. Fixes run only when you click them, and every fix is backed up first and can be undone from the Safety page.
 
+## Download
+
+Get the latest build from [Releases](https://github.com/aquilacodes/SwordFish-Windows-Agent/releases):
+
+| File | For | Size |
+| --- | --- | --- |
+| `SwordFish-<version>-win-x64.exe` | Everyone. .NET is built in, nothing to install. | ~62 MB |
+| `SwordFish-<version>-win-x64-needs-dotnet10.exe` | PCs that already have the .NET 10 Desktop Runtime. | ~0.8 MB |
+
+The app isn't code-signed yet, so SmartScreen may warn on first launch (**More info → Run anyway**).
+
 ## What it does today
 
 | Page | What you can fix |
@@ -55,6 +66,21 @@ dotnet run --project src/SwordFish.App
 Scans work without administrator rights. Run elevated (or use **Safety → Restart as administrator**) to measure system folders fully and to create restore points.
 
 The core library and tests also build and run on Linux and macOS, so the scanning logic can be developed anywhere.
+
+## Releasing
+
+1. Set `<Version>` in `Directory.Build.props` and add a `## v<version>` section to `CHANGELOG.md`. Those notes become the release page.
+2. Merge to `main`, then tag and push: `git tag v0.2.0 && git push origin v0.2.0`.
+3. The **Release** workflow runs the tests, builds both downloads, starts each one on a Windows runner to check it launches, and publishes a GitHub Release with the two `.exe` files and `SHA256SUMS.txt`. Versions starting with `0.` or containing `-` (e.g. `1.0.0-rc.1`) are marked as pre-releases.
+
+Pull requests that touch packaging run the same build without publishing; the downloads appear as workflow artifacts.
+
+To build the downloads locally:
+
+```powershell
+dotnet publish src/SwordFish.App -p:PublishProfile=SelfContained       # artifacts/self-contained/SwordFish.exe
+dotnet publish src/SwordFish.App -p:PublishProfile=FrameworkDependent  # artifacts/framework-dependent/SwordFish.exe
+```
 
 ## Why WPF and not WinUI 3
 

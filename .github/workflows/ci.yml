@@ -20,8 +20,8 @@ jobs:
       - name: Test
         run: dotnet test SwordFish.sln --configuration Release --no-build --logger "console;verbosity=normal"
       - name: Publish app
-        run: dotnet publish src/SwordFish.App/SwordFish.App.csproj --configuration Release --runtime win-x64 --self-contained false --output artifacts/SwordFish
+        run: dotnet publish src/SwordFish.App/SwordFish.App.csproj -p:PublishProfile=FrameworkDependent
       - uses: actions/upload-artifact@v4
         with:
           name: SwordFish-win-x64
-          path: artifacts/SwordFish
+          path: artifacts/framework-dependent/SwordFish.exe

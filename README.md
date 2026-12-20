@@ -70,7 +70,7 @@ The core library and tests also build and run on Linux and macOS, so the scannin
 ## Releasing
 
 1. Set `<Version>` in `Directory.Build.props` and add a `## v<version>` section to `CHANGELOG.md`. Those notes become the release page.
-2. Merge to `main`, then tag and push: `git tag v0.2.0 && git push origin v0.2.0`.
+2. Merge to `main`, then tag and push: `git tag v0.3.0 && git push origin v0.3.0`.
 3. The **Release** workflow runs the tests, builds both downloads, starts each one on a Windows runner to check it launches, and publishes a GitHub Release with the two `.exe` files and `SHA256SUMS.txt`. Versions starting with `0.` or containing `-` (e.g. `1.0.0-rc.1`) are marked as pre-releases.
 
 If you create the release by hand on GitHub instead, that also creates the tag and starts the workflow, which then adds the downloads and notes to your release. To redo a release for an existing tag, run the **Release** workflow by hand from the Actions tab and enter the tag.

@@ -44,13 +44,18 @@
                                                    Foreground="{DynamicResource TextFillColorTertiaryBrush}"
                                                    Visibility="{Binding NeedsAdminNote, Converter={StaticResource BoolToVisibility}}" />
                                     </StackPanel>
-                                    <StackPanel Grid.Column="2" VerticalAlignment="Center" MinWidth="96">
+                                    <StackPanel x:Name="Size" Grid.Column="2" VerticalAlignment="Center" MinWidth="96">
                                         <TextBlock Text="{Binding Category.ReclaimableBytes, Converter={StaticResource Bytes}}" HorizontalAlignment="Right"
                                                    FontFamily="{StaticResource DisplayFont}" FontSize="20" FontWeight="SemiBold" />
                                         <TextBlock Text="{Binding FilesText}" Style="{StaticResource Caption}" HorizontalAlignment="Right" />
                                     </StackPanel>
                                 </Grid>
                             </Border>
+                            <DataTemplate.Triggers>
+                                <DataTrigger Binding="{Binding CanClean}" Value="False">
+                                    <Setter TargetName="Size" Property="Opacity" Value="0.45" />
+                                </DataTrigger>
+                            </DataTemplate.Triggers>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>

@@ -57,7 +57,8 @@
 
             <!-- Quarantine -->
             <DockPanel Margin="0,24,0,8">
-                <Button DockPanel.Dock="Right" Content="Empty quarantine" Command="{Binding EmptyQuarantineCommand}" Padding="10,4" />
+                <Button DockPanel.Dock="Right" Content="Empty quarantine" Command="{Binding EmptyQuarantineCommand}" Padding="10,4"
+                        Visibility="{Binding QuarantineBatches.Count, Converter={StaticResource NullToCollapsed}}" />
                 <StackPanel VerticalAlignment="Center">
                     <TextBlock Text="Junk file quarantine" FontSize="14" FontWeight="SemiBold" />
                     <TextBlock Text="{Binding QuarantineSummary}" Style="{StaticResource Caption}" Margin="0,2,0,0" />

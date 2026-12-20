@@ -16,7 +16,12 @@ public sealed partial class JunkRow(JunkCategory category) : ObservableObject
 
     public bool NeedsAdminNote => Category.RequiresAdmin && !AppServices.IsElevated;
 
-    public string FilesText => Category.ReclaimableFileCount == 1 ? "1 file" : $"{Category.ReclaimableFileCount:N0} files";
+    public string FilesText => Category.ReclaimableFileCount switch
+    {
+        0 => "Nothing to clean",
+        1 => "1 file",
+        var n => $"{n:N0} files",
+    };
 
     [ObservableProperty]
     public partial bool IsSelected { get; set; } = category.ReclaimableBytes > 0;

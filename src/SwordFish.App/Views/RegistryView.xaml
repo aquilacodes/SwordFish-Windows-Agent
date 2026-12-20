@@ -47,7 +47,7 @@
                                         <ColumnDefinition Width="32" />
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
-                                    <CheckBox IsChecked="{Binding IsSelected}" VerticalAlignment="Center" MinWidth="0" Padding="0"
+                                    <CheckBox IsChecked="{Binding IsSelected}" VerticalAlignment="Top" Margin="0,-4,0,0" MinWidth="0" Padding="0"
                                               AutomationProperties.Name="{Binding Title}" />
                                     <TextBlock Grid.Column="1" Style="{StaticResource Glyph}" VerticalAlignment="Top" Margin="0,1,0,0"
                                                Text="{Binding Severity, Converter={StaticResource StatusGlyph}}"

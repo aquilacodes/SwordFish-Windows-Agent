@@ -1,8 +1,10 @@
 name: Release
 
 # Pushing a tag like v0.2.0 builds both downloads and publishes a GitHub Release with the
-# notes from CHANGELOG.md. On pull requests that touch packaging, and when run by hand, it
-# only builds the downloads and uploads them as workflow artifacts, so nothing is published.
+# notes from CHANGELOG.md. If a release for the tag was already made by hand on GitHub, the
+# downloads and notes are added to it instead. Running it by hand with a tag does the same
+# for an existing tag. On pull requests that touch packaging, and when run by hand without a
+# tag, it only builds the downloads and uploads them as workflow artifacts.
 
 on:
   push:
@@ -15,6 +17,11 @@ on:
       - 'src/SwordFish.App/SwordFish.App.csproj'
       - 'src/SwordFish.App/Properties/PublishProfiles/**'
   workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing tag to build and publish, e.g. v0.2.0. Leave empty to only build.'
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -24,8 +31,11 @@ jobs:
     runs-on: windows-latest
     outputs:
       version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
 
       - uses: actions/setup-dotnet@v4
         with:
@@ -34,14 +44,21 @@ jobs:
       - name: Work out the version
         id: version
         shell: pwsh
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
         run: |
-          if ($env:GITHUB_REF_TYPE -eq 'tag') {
-            $version = $env:GITHUB_REF_NAME.TrimStart('v')
+          $tag = ''
+          if ($env:INPUT_TAG) { $tag = $env:INPUT_TAG }
+          elseif ($env:GITHUB_REF_TYPE -eq 'tag') { $tag = $env:GITHUB_REF_NAME }
+          if ($tag) {
+            if ($tag -notmatch '^v\d+\.\d+\.\d+') { throw "Not a version tag: '$tag'" }
+            $version = $tag.TrimStart('v')
           } else {
             $version = ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
           }
           if ($version -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$') { throw "Not a valid version: '$version'" }
           "version=$version" >> $env:GITHUB_OUTPUT
+          "tag=$tag" >> $env:GITHUB_OUTPUT
           Write-Host "Version $version"
 
       - name: Check release notes exist
@@ -104,7 +121,7 @@ jobs:
 
   publish:
     needs: build
-    if: github.ref_type == 'tag'
+    if: needs.build.outputs.tag != ''
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -113,16 +130,23 @@ jobs:
         with:
           name: SwordFish-${{ needs.build.outputs.version }}
 
-      - name: Create GitHub Release
+      - name: Create or update the GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ needs.build.outputs.tag }}
           VERSION: ${{ needs.build.outputs.version }}
         run: |
-          prerelease=""
-          case "$VERSION" in 0.*|*-*) prerelease="--prerelease" ;; esac
-          gh release create "$TAG" release/* \
-            --repo "$GITHUB_REPOSITORY" \
-            --title "SwordFish $VERSION" \
-            --notes-file release-notes.md \
-            $prerelease
+          prerelease="--prerelease"
+          case "$VERSION" in 0.*|*-*) ;; *) prerelease="--prerelease=false" ;; esac
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "A release for $TAG already exists (made by hand?); adding the downloads and notes to it."
+            gh release upload "$TAG" release/* --repo "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes-file release-notes.md $prerelease
+          else
+            gh release create "$TAG" release/* \
+              --repo "$GITHUB_REPOSITORY" \
+              --verify-tag \
+              --title "SwordFish $VERSION" \
+              --notes-file release-notes.md \
+              $prerelease
+          fi

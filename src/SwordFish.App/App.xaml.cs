@@ -1,4 +1,6 @@
+using System.Reflection;
 using System.Windows;
+using System.Windows.Threading;
 using SwordFish.App.ViewModels;
 using SwordFish.Core;
 using SwordFish.Core.Actions;
@@ -11,9 +13,15 @@ namespace SwordFish.App;
 
 public partial class App : Application
 {
+    public static string DataRoot { get; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SwordFish");
+
+    public static string Version { get; } =
+        typeof(App).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0] ?? "dev";
+
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        DispatcherUnhandledException += OnUnhandledException;
 
         var registry = new WindowsRegistryReader();
         var fileSystem = new PhysicalFileSystem();
@@ -26,7 +34,7 @@ public partial class App : Application
             new RegistryScanner(registry, fileSystem, startup),
             new PendingRebootDetector(registry));
 
-        var dataRoot = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SwordFish");
+        var dataRoot = DataRoot;
         var backupRoot = Path.Combine(dataRoot, "Backups");
         var restorePoints = new WmiRestorePointService();
         var regBackup = new RegExeBackupService();
@@ -62,5 +70,24 @@ public partial class App : Application
         MainWindow = window;
         window.Show();
         viewModel.ScanCommand.Execute(null);
+    }
+
+    /// <summary>Writes crash details to %LOCALAPPDATA%\SwordFish\crash.log so beta testers can send them in.</summary>
+    private void OnUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
+    {
+        var log = Path.Combine(DataRoot, "crash.log");
+        try
+        {
+            Directory.CreateDirectory(DataRoot);
+            File.AppendAllText(log, $"[{DateTimeOffset.Now:O}] SwordFish {Version}{Environment.NewLine}{e.Exception}{Environment.NewLine}{Environment.NewLine}");
+        }
+        catch (IOException)
+        {
+        }
+
+        MessageBox.Show(
+            $"Something went wrong: {e.Exception.Message}\n\nNo change was left half-done: every change is backed up before it runs. Details were saved to {log}.",
+            "SwordFish", MessageBoxButton.OK, MessageBoxImage.Error);
+        e.Handled = true;
     }
 }

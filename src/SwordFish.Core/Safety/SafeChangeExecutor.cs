@@ -28,11 +28,14 @@ public sealed class SafeChangeExecutor(
         Directory.CreateDirectory(folder);
         var steps = new List<SafetyStepResult>();
 
-        var restore = await restorePoints.CreateAsync($"SwordFish: {plan.Description}", cancellationToken).ConfigureAwait(false);
-        steps.Add(restore);
-        if (!restore.Succeeded && plan.RequireRestorePoint)
+        if (plan.RequireRestorePoint)
         {
-            return await FinishAsync(plan, folder, steps, applied: false, $"Restore point could not be created: {restore.Message}").ConfigureAwait(false);
+            var restore = await restorePoints.CreateAsync($"SwordFish: {plan.Description}", cancellationToken).ConfigureAwait(false);
+            steps.Add(restore);
+            if (!restore.Succeeded)
+            {
+                return await FinishAsync(plan, folder, steps, applied: false, $"Restore point could not be created: {restore.Message}").ConfigureAwait(false);
+            }
         }
 
         for (var i = 0; i < plan.RegistryKeys.Count; i++)
@@ -45,6 +48,12 @@ public sealed class SafeChangeExecutor(
             {
                 return await FinishAsync(plan, folder, steps, applied: false, $@"Backup of {hive.ToShortName()}\{keyPath} failed: {export.Message}").ConfigureAwait(false);
             }
+        }
+
+        if (plan.ExtraUndoReg is not null)
+        {
+            // Sorts after the numbered exports, so it is imported last.
+            await File.WriteAllTextAsync(Path.Combine(folder, "zz-undo-extra.reg"), plan.ExtraUndoReg, System.Text.Encoding.Unicode, cancellationToken).ConfigureAwait(false);
         }
 
         cancellationToken.ThrowIfCancellationRequested();
@@ -73,6 +82,15 @@ public sealed class SafeChangeExecutor(
         };
         await File.WriteAllTextAsync(Path.Combine(folder, "manifest.json"), JsonSerializer.Serialize(manifest, JsonOptions)).ConfigureAwait(false);
         return new ChangeOutcome(applied, folder, steps, error);
+    }
+
+    /// <summary>Builds .reg content that deletes the given values.</summary>
+    public static string DeleteValuesReg(Hive hive, string keyPath, IEnumerable<string> valueNames)
+    {
+        var root = hive == Hive.CurrentUser ? "HKEY_CURRENT_USER" : "HKEY_LOCAL_MACHINE";
+        var lines = new List<string> { "Windows Registry Editor Version 5.00", "", $"[{root}\\{keyPath}]" };
+        lines.AddRange(valueNames.Select(n => n.Length == 0 ? "@=-" : $"\"{n.Replace("\\", "\\\\").Replace("\"", "\\\"")}\"=-"));
+        return string.Join("\r\n", lines) + "\r\n";
     }
 
     private static string SafeFileName(string keyPath)

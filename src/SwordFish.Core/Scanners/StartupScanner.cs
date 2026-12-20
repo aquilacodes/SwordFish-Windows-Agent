@@ -50,6 +50,7 @@ public sealed class StartupScanner(IRegistryReader registry, IFileSystem fileSys
             {
                 Name = string.IsNullOrEmpty(name) ? "(Default)" : name,
                 Command = command,
+                EntryName = name,
                 Source = source,
                 Scope = scope,
                 Location = $@"{hive.ToShortName()}\{path}",
@@ -80,6 +81,7 @@ public sealed class StartupScanner(IRegistryReader registry, IFileSystem fileSys
             {
                 Name = Path.GetFileNameWithoutExtension(fileName),
                 Command = file,
+                EntryName = fileName,
                 Source = StartupSource.StartupFolder,
                 Scope = scope,
                 Location = folder,

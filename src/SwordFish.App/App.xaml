@@ -13,6 +13,8 @@
             <conv:InverseBoolToVisibilityConverter x:Key="InverseBoolToVisibility" />
             <conv:NullToCollapsedConverter x:Key="NullToCollapsed" />
             <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+            <conv:NotConverter x:Key="Not" />
+            <conv:UndoneTextConverter x:Key="UndoneText" />
 
             <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
 
@@ -44,6 +46,23 @@
                 <Setter Property="CornerRadius" Value="8" />
                 <Setter Property="Padding" Value="16" />
                 <Setter Property="Margin" Value="0,0,12,12" />
+            </Style>
+
+            <!-- Result banner shown at the top of a page after an action. DataContext is a PageViewModel. -->
+            <Style x:Key="MessageBanner" TargetType="Border">
+                <Setter Property="CornerRadius" Value="6" />
+                <Setter Property="Padding" Value="14,10" />
+                <Setter Property="Margin" Value="0,0,12,16" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="Background" Value="#1A0F9D58" />
+                <Setter Property="BorderBrush" Value="#660F9D58" />
+                <Setter Property="Visibility" Value="{Binding Message, Converter={StaticResource NullToCollapsed}}" />
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding MessageIsError}" Value="True">
+                        <Setter Property="Background" Value="#1AD13438" />
+                        <Setter Property="BorderBrush" Value="#66D13438" />
+                    </DataTrigger>
+                </Style.Triggers>
             </Style>
 
             <DataTemplate DataType="{x:Type vm:DashboardViewModel}"><views:DashboardView /></DataTemplate>

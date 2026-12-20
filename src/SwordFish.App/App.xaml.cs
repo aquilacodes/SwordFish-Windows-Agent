@@ -1,8 +1,10 @@
 using System.Windows;
 using SwordFish.App.ViewModels;
 using SwordFish.Core;
+using SwordFish.Core.Actions;
 using SwordFish.Core.Health;
 using SwordFish.Core.Platform;
+using SwordFish.Core.Safety;
 using SwordFish.Core.Scanners;
 
 namespace SwordFish.App;
@@ -24,10 +26,38 @@ public partial class App : Application
             new RegistryScanner(registry, fileSystem, startup),
             new PendingRebootDetector(registry));
 
-        var backupRoot = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SwordFish", "Backups");
-        var safety = new SafetyViewModel(new WmiRestorePointService(), backupRoot);
+        var dataRoot = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SwordFish");
+        var backupRoot = Path.Combine(dataRoot, "Backups");
+        var restorePoints = new WmiRestorePointService();
+        var regBackup = new RegExeBackupService();
+        var executor = new SafeChangeExecutor(restorePoints, regBackup, backupRoot);
+        var writer = new WindowsRegistryWriter();
+        var fileOps = new PhysicalFileOperations();
+        var quarantine = new Quarantine(Path.Combine(dataRoot, "Quarantine"), fileOps);
 
-        var viewModel = new MainViewModel(scanner, safety);
+        // Junk quarantined more than RetentionPeriod ago is deleted for good.
+        _ = Task.Run(() =>
+        {
+            try
+            {
+                quarantine.PurgeExpired();
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // Try again next launch.
+            }
+        });
+
+        var services = new AppServices(
+            new StartupManager(registry, writer, executor),
+            new JunkCleaner(fileSystem, fileOps, quarantine),
+            new RegistryCleaner(writer, executor),
+            quarantine,
+            new BackupHistory(backupRoot, regBackup),
+            restorePoints,
+            backupRoot);
+
+        var viewModel = new MainViewModel(scanner, services);
         var window = new MainWindow { DataContext = viewModel };
         MainWindow = window;
         window.Show();

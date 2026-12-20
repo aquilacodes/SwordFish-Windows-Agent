@@ -14,7 +14,20 @@ public abstract partial class PageViewModel(string title, string glyph) : Observ
     [ObservableProperty]
     public partial string? Badge { get; set; }
 
+    /// <summary>Result of the last action on this page, shown in a banner.</summary>
+    [ObservableProperty]
+    public partial string? Message { get; set; }
+
+    [ObservableProperty]
+    public partial bool MessageIsError { get; set; }
+
     public virtual void Load(FullScanResult result)
     {
+    }
+
+    protected void Report(string message, bool isError = false)
+    {
+        Message = message;
+        MessageIsError = isError;
     }
 }

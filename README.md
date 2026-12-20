@@ -2,9 +2,16 @@
 
 An all-in-one maintenance app for Windows 11: health dashboard, startup apps, junk files and registry leftovers, built so that it can never damage the system it is trying to help.
 
-> **Status: v0.1, read-only.** Every scanner only reads. Nothing is deleted, disabled or edited yet. Cleanup actions come next, and they will all go through the safety layer described below.
+> **Status: v0.2.** Scans are read-only. Fixes run only when you click them, and every fix is backed up first and can be undone from the Safety page.
 
 ## What it does today
+
+| Page | What you can fix |
+| --- | --- |
+| **Startup apps** | **Disable / Enable** any app, the same way Task Manager does (writes the `StartupApproved` flag; the app's own entry is never touched). `.reg` backup first. |
+| **Junk files** | **Clean selected** categories. Files older than 24 hours are moved to a quarantine (`%LOCALAPPDATA%\SwordFish\Quarantine`) and deleted for good after 3 days, or when you empty it. Files in use are skipped. |
+| **Registry** | **Remove selected** leftovers. Needs a System Restore point *and* a `.reg` backup of every key; if either fails, nothing is removed. Only the locations the scanner checks can ever be touched. |
+| **Safety** | **Undo** any registry change (imports its backup), **Put back** a junk clean-up, **Empty quarantine**. |
 
 | Page | What it shows |
 | --- | --- |
@@ -16,11 +23,15 @@ An all-in-one maintenance app for Windows 11: health dashboard, startup apps, ju
 
 ## Safety model
 
-All changes must go through `SafeChangeExecutor` (`src/SwordFish.Core/Safety`):
+All registry changes go through `SafeChangeExecutor` (`src/SwordFish.Core/Safety`):
 
-1. It creates a **System Restore point** (WMI `SystemRestore.CreateRestorePoint`).
-2. It **exports every registry key** the change touches with `reg.exe export` to `%LOCALAPPDATA%\SwordFish\Backups\<timestamp>\`, next to a `manifest.json`.
-3. Only if both succeed does it run the change. If either fails, the change is refused and the reason is recorded.
+1. It creates a **System Restore point** (WMI `SystemRestore.CreateRestorePoint`). Registry removals require it. Startup toggles skip it: they are fully reversible from their `.reg` backup, and this keeps them instant and usable without admin rights.
+2. It **exports every registry key** the change touches with `reg.exe export` to `%LOCALAPPDATA%\SwordFish\Backups\<timestamp>\`, next to a `manifest.json`. When a change adds a value that didn't exist before, an extra `.reg` that deletes it is saved too, so undo is exact.
+3. Only if the backups succeed does it run the change. Otherwise the change is refused and the reason is recorded.
+
+Junk files aren't covered by System Restore, so the junk cleaner moves them into a quarantine instead of deleting them (`Quarantine`, `JunkCleaner` in `src/SwordFish.Core/Actions`). It never cleans a drive root or a top-level folder, whatever a category says.
+
+`RegistryCleaner` refuses any key outside the locations the scanner checks (`Run`/`RunOnce`, `Uninstall`, `App Paths`, `SharedDLLs`), so a bug elsewhere can't turn into deleting an arbitrary key.
 
 The scanners can't change anything even by mistake: they receive `IRegistryReader` and `IFileSystem`, which have no write methods, and the real registry is opened read-only.
 
@@ -51,8 +62,6 @@ WPF on .NET 10 ships the Windows 11 Fluent theme (`ThemeMode="System"`: Mica-sty
 
 ## Roadmap
 
-- Startup: disable/enable apps (writes `StartupApproved`, same as Task Manager), with backup.
-- Junk: clean selected categories, moving files to a quarantine folder first.
-- Registry: remove selected leftovers, each backed up to a `.reg` file.
 - Scheduled tasks and services in the startup view; startup impact from boot traces.
+- Browser caches and the Recycle Bin in the junk view.
 - Scheduled background scans with a tray icon.

@@ -4,13 +4,100 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:SwordFish.App.ViewModels"
+             xmlns:actions="clr-namespace:SwordFish.Core.Actions;assembly=SwordFish.Core"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=vm:SafetyViewModel}">
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel MaxWidth="760" HorizontalAlignment="Left">
+    <ScrollViewer x:Name="Root" VerticalScrollBarVisibility="Auto">
+        <StackPanel MaxWidth="820" HorizontalAlignment="Left" Margin="0,0,12,0">
             <TextBlock Text="Safety" Style="{StaticResource PageTitle}" />
             <TextBlock Style="{StaticResource PageSummary}"
-                       Text="Scanning only reads your system. Before SwordFish ever changes anything, it creates a System Restore point and saves a .reg backup of every registry key involved. If either backup fails, the change is not made." />
+                       Text="Every change SwordFish makes is backed up first and can be undone here. Registry changes get a .reg backup (and, for removals, a System Restore point). Cleaned junk files sit in a quarantine before they are deleted for good." />
+            <Border Style="{StaticResource MessageBanner}">
+                <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
+            </Border>
+
+            <!-- Change history -->
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="Open folder" Command="{Binding OpenBackupsCommand}" />
+                        <TextBlock Text="Changes you can undo" FontWeight="SemiBold" FontSize="15" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <TextBlock Text="No changes yet." Opacity="0.65" Margin="0,8,0,0">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Backups.Count}" Value="0">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <ItemsControl ItemsSource="{Binding Backups}" Margin="0,8,0,0">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type actions:BackupEntry}">
+                                <Grid Margin="0,4">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Description}" TextWrapping="Wrap" />
+                                        <TextBlock FontSize="11" Opacity="0.65">
+                                            <Run Text="{Binding CreatedAt, Mode=OneWay, StringFormat=g}" /><Run Text="{Binding Undone, Mode=OneWay, Converter={StaticResource UndoneText}}" />
+                                        </TextBlock>
+                                    </StackPanel>
+                                    <Button Grid.Column="1" Content="Undo" MinWidth="72" Margin="12,0,0,0"
+                                            Command="{Binding DataContext.UndoCommand, ElementName=Root}" CommandParameter="{Binding}"
+                                            IsEnabled="{Binding Undone, Converter={StaticResource Not}}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
+            <!-- Quarantine -->
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="Empty quarantine" Command="{Binding EmptyQuarantineCommand}" />
+                        <TextBlock Text="Junk file quarantine" FontWeight="SemiBold" FontSize="15" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <TextBlock Text="{Binding QuarantineSummary}" Opacity="0.75" TextWrapping="Wrap" Margin="0,4,0,0" />
+                    <ItemsControl ItemsSource="{Binding QuarantineBatches}" Margin="0,8,0,0">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type actions:QuarantineBatch}">
+                                <Grid Margin="0,4">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Description}" TextWrapping="Wrap" />
+                                        <TextBlock FontSize="11" Opacity="0.65">
+                                            <Run Text="{Binding CreatedAt, Mode=OneWay, StringFormat=g}" /><Run Text=" · " /><Run Text="{Binding TotalBytes, Mode=OneWay, Converter={StaticResource Bytes}}" /><Run Text=" · " /><Run Text="{Binding Files.Count, Mode=OneWay}" /><Run Text=" files" />
+                                        </TextBlock>
+                                    </StackPanel>
+                                    <Button Grid.Column="1" Content="Put back" MinWidth="72" Margin="12,0,0,0"
+                                            Command="{Binding DataContext.RestoreBatchCommand, ElementName=Root}" CommandParameter="{Binding}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="System Restore" FontWeight="SemiBold" FontSize="15" />
+                    <TextBlock Opacity="0.75" TextWrapping="Wrap" Margin="0,4,0,10"
+                               Text="Create a restore point now, so you can roll Windows back to this moment from Settings > System > Recovery. Windows keeps at most one automatic point per day." />
+                    <Button Content="Create restore point" Command="{Binding CreateRestorePointCommand}" HorizontalAlignment="Left" />
+                </StackPanel>
+            </Border>
 
             <Border Style="{StaticResource Card}">
                 <StackPanel>
@@ -21,26 +108,7 @@
                 </StackPanel>
             </Border>
 
-            <Border Style="{StaticResource Card}">
-                <StackPanel>
-                    <TextBlock Text="System Restore" FontWeight="SemiBold" FontSize="15" />
-                    <TextBlock Opacity="0.75" TextWrapping="Wrap" Margin="0,4,0,10"
-                               Text="Create a restore point now, so you can roll Windows back to this moment from Settings > System > Recovery. Windows keeps at most one automatic point per day." />
-                    <Button Content="Create restore point" Command="{Binding CreateRestorePointCommand}" HorizontalAlignment="Left" />
-                    <TextBlock Text="{Binding RestoreStatus}" Margin="0,8,0,0" TextWrapping="Wrap"
-                               Visibility="{Binding RestoreStatus, Converter={StaticResource NullToCollapsed}}" />
-                </StackPanel>
-            </Border>
-
-            <Border Style="{StaticResource Card}">
-                <StackPanel>
-                    <TextBlock Text="Registry backups" FontWeight="SemiBold" FontSize="15" />
-                    <TextBlock Opacity="0.75" TextWrapping="Wrap" Margin="0,4,0,4"
-                               Text="Each change gets its own folder with .reg files and a manifest. Double-click a .reg file to put those keys back." />
-                    <TextBlock Text="{Binding BackupRoot}" FontFamily="Cascadia Mono, Consolas" FontSize="12" Opacity="0.65" Margin="0,0,0,10" TextWrapping="Wrap" />
-                    <Button Content="Open backups folder" Command="{Binding OpenBackupsCommand}" HorizontalAlignment="Left" />
-                </StackPanel>
-            </Border>
+            <TextBlock Text="{Binding BackupRoot}" FontFamily="Cascadia Mono, Consolas" FontSize="11" Opacity="0.5" Margin="0,0,0,16" TextWrapping="Wrap" />
         </StackPanel>
     </ScrollViewer>
 </UserControl>

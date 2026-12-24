@@ -119,18 +119,7 @@ public sealed partial class SafetyViewModel(AppServices services) : PageViewMode
     [RelayCommand]
     private void RestartAsAdmin()
     {
-        var exe = Environment.ProcessPath;
-        if (exe is null)
-        {
-            return;
-        }
-
-        try
-        {
-            Process.Start(new ProcessStartInfo(exe) { UseShellExecute = true, Verb = "runas" });
-            System.Windows.Application.Current.Shutdown();
-        }
-        catch (System.ComponentModel.Win32Exception)
+        if (!AppServices.RestartAsAdmin())
         {
             Report("Restart as administrator was cancelled.");
         }

@@ -8,12 +8,13 @@ namespace SwordFish.App.ViewModels;
 public sealed partial class MainViewModel : ObservableObject
 {
     private readonly SystemScanService _scanner;
+    private readonly SemaphoreSlim _scanGate = new(1, 1);
 
     public MainViewModel(SystemScanService scanner, AppServices services)
     {
         _scanner = scanner;
         Func<Task> rescan = () => ScanCommand.ExecuteAsync(null);
-        Dashboard = new DashboardViewModel();
+        Dashboard = new DashboardViewModel(services.TuneUp, RunScanAsync, SelectPage);
         Safety = new SafetyViewModel(services);
         Pages =
         [
@@ -57,8 +58,12 @@ public sealed partial class MainViewModel : ObservableObject
     private bool CanScan() => !IsScanning;
 
     [RelayCommand(CanExecute = nameof(CanScan))]
-    private async Task ScanAsync()
+    private Task ScanAsync() => RunScanAsync();
+
+    /// <summary>Scans and updates every page. One scan runs at a time, so an older result never replaces a newer one. Null if it failed.</summary>
+    private async Task<FullScanResult?> RunScanAsync()
     {
+        await _scanGate.WaitAsync();
         IsScanning = true;
         try
         {
@@ -70,14 +75,17 @@ public sealed partial class MainViewModel : ObservableObject
             }
 
             Status = $"Scanned at {result.CompletedAt:t}. Scans only read; nothing was changed.";
+            return result;
         }
         catch (Exception ex)
         {
             Status = $"Scan failed: {ex.Message}";
+            return null;
         }
         finally
         {
             IsScanning = false;
+            _scanGate.Release();
         }
     }
 }

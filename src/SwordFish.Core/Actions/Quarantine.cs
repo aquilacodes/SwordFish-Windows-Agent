@@ -29,7 +29,29 @@ public sealed class Quarantine(string root, IFileOperations files, TimeProvider?
     public void SaveManifest(QuarantineBatch batch)
     {
         Directory.CreateDirectory(batch.Folder);
-        File.WriteAllText(Path.Combine(batch.Folder, ManifestName), JsonSerializer.Serialize(batch, JsonOptions));
+        var manifest = Path.Combine(batch.Folder, ManifestName);
+        File.WriteAllText(manifest + ".tmp", JsonSerializer.Serialize(batch, JsonOptions));
+        File.Move(manifest + ".tmp", manifest, overwrite: true);
+    }
+
+    /// <summary>Tidies up after a clean-up. The journal stays if files were moved but the manifest is missing.</summary>
+    internal void FinishJournal(string folder, bool nothingMoved)
+    {
+        try
+        {
+            if (nothingMoved)
+            {
+                files.DeleteDirectory(folder);
+            }
+            else if (File.Exists(Path.Combine(folder, ManifestName)))
+            {
+                File.Delete(Path.Combine(folder, QuarantineJournal.FileName));
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Harmless leftovers; the manifest wins when both exist.
+        }
     }
 
     public IReadOnlyList<QuarantineBatch> List()
@@ -45,6 +67,11 @@ public sealed class Quarantine(string root, IFileOperations files, TimeProvider?
             var manifest = Path.Combine(folder, ManifestName);
             if (!File.Exists(manifest))
             {
+                if (QuarantineJournal.Recover(folder) is { } recovered)
+                {
+                    batches.Add(recovered);
+                }
+
                 continue;
             }
 

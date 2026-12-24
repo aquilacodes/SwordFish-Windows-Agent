@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Time.Testing;
+using SwordFish.Core.Abstractions;
 using SwordFish.Core.Actions;
 using SwordFish.Core.Models;
 using SwordFish.Core.Platform;
@@ -106,6 +107,85 @@ public sealed class JunkCleanerTests : IDisposable
 
         Assert.Equal(0, result.MovedFiles);
         Assert.Null(result.Batch);
+        Assert.Empty(Quarantine.List());
+    }
+
+    /// <summary>Stops the clean-up part-way, like SwordFish being closed or crashing.</summary>
+    private sealed class DiesAfter(int moves) : IFileOperations
+    {
+        private readonly PhysicalFileOperations _real = new();
+        private int _moves;
+
+        public void Move(string source, string destination)
+        {
+            if (_moves++ == moves)
+            {
+                throw new InvalidOperationException("closed");
+            }
+
+            _real.Move(source, destination);
+        }
+
+        public void DeleteDirectory(string path) => _real.DeleteDirectory(path);
+    }
+
+    private async Task InterruptCleaningAsync(int afterMoves)
+    {
+        var cleaner = new JunkCleaner(new PhysicalFileSystem(), new DiesAfter(afterMoves), Quarantine, _clock);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => cleaner.CleanAsync([Category()]));
+    }
+
+    [Fact]
+    public async Task InterruptedCleanupCanStillBeUndone()
+    {
+        string[] files = [Write("a.tmp", 10, TimeSpan.FromDays(3)), Write("b.tmp", 10, TimeSpan.FromDays(3)), Write("c.tmp", 10, TimeSpan.FromDays(3))];
+
+        await InterruptCleaningAsync(afterMoves: 2);
+
+        var batch = Assert.Single(Quarantine.List());
+        Assert.Equal(2, batch.Files.Count);
+        Assert.Equal(20, batch.TotalBytes);
+        Assert.Equal((2, 0), Quarantine.Restore(batch));
+        Assert.All(files, f => Assert.True(File.Exists(f)));
+        Assert.Empty(Quarantine.List());
+    }
+
+    private sealed class DuringMove(Action action) : IFileOperations
+    {
+        private readonly PhysicalFileOperations _real = new();
+
+        public void Move(string source, string destination)
+        {
+            _real.Move(source, destination);
+            action();
+        }
+
+        public void DeleteDirectory(string path) => _real.DeleteDirectory(path);
+    }
+
+    [Fact]
+    public async Task ACleanupThatIsStillRunningIsNotListed()
+    {
+        Write("a.tmp", 10, TimeSpan.FromDays(3));
+        var listed = -1;
+        var cleaner = new JunkCleaner(new PhysicalFileSystem(), new DuringMove(() => listed = Quarantine.List().Count), Quarantine, _clock);
+
+        await cleaner.CleanAsync([Category()]);
+
+        Assert.Equal(0, listed);
+        Assert.Single(Quarantine.List());
+    }
+
+    [Fact]
+    public async Task InterruptedCleanupExpiresLikeAnyOther()
+    {
+        Write("a.tmp", 10, TimeSpan.FromDays(3));
+        Write("b.tmp", 10, TimeSpan.FromDays(3));
+        await InterruptCleaningAsync(afterMoves: 1);
+
+        _clock.Advance(Quarantine.RetentionPeriod + TimeSpan.FromMinutes(1));
+
+        Assert.Equal(10, Quarantine.PurgeExpired());
         Assert.Empty(Quarantine.List());
     }
 

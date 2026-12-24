@@ -2,9 +2,27 @@
 
 Each `## v<version>` section becomes the notes of that GitHub Release. Add the section before pushing the tag; the release workflow refuses to run without it.
 
-## Unreleased
+## v1.0.0
 
+The first stable release. SwordFish can now fix what it finds from one button.
+
+### Downloads
+
+- **SwordFish-1.0.0-win-x64.exe**: the one most people want. A single file with .NET built in; nothing to install, just run it.
+- **SwordFish-1.0.0-win-x64-needs-dotnet10.exe**: a much smaller download for PCs that already have the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0).
+- **SHA256SUMS.txt**: checksums to verify your download.
+
+SwordFish isn't code-signed yet, so Windows SmartScreen may say it "protected your PC". Choose **More info**, then **Run anyway**.
+
+### What's new
+
+- **Tune up**: a button on the Health page that cleans junk files and removes registry leftovers in one go. You choose what to fix first, and see your score before and after. Everything it does can be undone from Safety.
+- If many apps start at sign-in, the tune-up points you to them. It never turns any off for you.
 - **App icon**: SwordFish has its own icon in File Explorer, the taskbar and the title bar.
+
+### Fixed
+
+- If SwordFish closed during a junk clean-up, the files it had already moved could not be put back from the app, and were never deleted. They now appear on the Safety page like any other clean-up.
 
 ## v0.3.0 (beta)
 

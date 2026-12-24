@@ -4,7 +4,7 @@
 
 An all-in-one maintenance app for Windows 11: health dashboard, startup apps, junk files and registry leftovers, built so that it can never damage the system it is trying to help.
 
-> **Status: v0.2.** Scans are read-only. Fixes run only when you click them, and every fix is backed up first and can be undone from the Safety page.
+> **Status: v1.0.** Scans are read-only. Fixes run only when you click them, and every fix is backed up first and can be undone from the Safety page.
 
 ## Download
 
@@ -21,6 +21,7 @@ The app isn't code-signed yet, so SmartScreen may warn on first launch (**More i
 
 | Page | What you can fix |
 | --- | --- |
+| **Health** | **Tune up** cleans junk files and removes registry leftovers in one go, after you choose which. It uses the same backups as the pages below and shows your score before and after. |
 | **Startup apps** | **Disable / Enable** any app, the same way Task Manager does (writes the `StartupApproved` flag; the app's own entry is never touched). `.reg` backup first. |
 | **Junk files** | **Clean selected** categories. Files older than 24 hours are moved to a quarantine (`%LOCALAPPDATA%\SwordFish\Quarantine`) and deleted for good after 3 days, or when you empty it. Files in use are skipped. |
 | **Registry** | **Remove selected** leftovers. Needs a System Restore point *and* a `.reg` backup of every key; if either fails, nothing is removed. Only the locations the scanner checks can ever be touched. |
@@ -42,7 +43,7 @@ All registry changes go through `SafeChangeExecutor` (`src/SwordFish.Core/Safety
 2. It **exports every registry key** the change touches with `reg.exe export` to `%LOCALAPPDATA%\SwordFish\Backups\<timestamp>\`, next to a `manifest.json`. When a change adds a value that didn't exist before, an extra `.reg` that deletes it is saved too, so undo is exact.
 3. Only if the backups succeed does it run the change. Otherwise the change is refused and the reason is recorded.
 
-Junk files aren't covered by System Restore, so the junk cleaner moves them into a quarantine instead of deleting them (`Quarantine`, `JunkCleaner` in `src/SwordFish.Core/Actions`). It never cleans a drive root or a top-level folder, whatever a category says.
+Junk files aren't covered by System Restore, so the junk cleaner moves them into a quarantine instead of deleting them (`Quarantine`, `JunkCleaner` in `src/SwordFish.Core/Actions`). Each move is written to a journal first, so a clean-up that was cut short can still be put back. It never cleans a drive root or a top-level folder, whatever a category says.
 
 `RegistryCleaner` refuses any key outside the locations the scanner checks (`Run`/`RunOnce`, `Uninstall`, `App Paths`, `SharedDLLs`), so a bug elsewhere can't turn into deleting an arbitrary key.
 
@@ -72,7 +73,7 @@ The core library and tests also build and run on Linux and macOS, so the scannin
 ## Releasing
 
 1. Set `<Version>` in `Directory.Build.props` and add a `## v<version>` section to `CHANGELOG.md`. Those notes become the release page.
-2. Merge to `main`, then tag and push: `git tag v0.3.0 && git push origin v0.3.0`.
+2. Merge to `main`, then tag and push: `git tag v1.0.0 && git push origin v1.0.0`.
 3. The **Release** workflow runs the tests, builds both downloads, starts each one on a Windows runner to check it launches, and publishes a GitHub Release with the two `.exe` files and `SHA256SUMS.txt`. Versions starting with `0.` or containing `-` (e.g. `1.0.0-rc.1`) are marked as pre-releases.
 
 If you create the release by hand on GitHub instead, that also creates the tag and starts the workflow, which then adds the downloads and notes to your release. To redo a release for an existing tag, run the **Release** workflow by hand from the Actions tab and enter the tag.

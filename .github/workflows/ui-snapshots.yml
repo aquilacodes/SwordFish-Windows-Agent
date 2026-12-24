@@ -1,7 +1,7 @@
 name: UI snapshots
 
 # Screenshots every page in light and dark mode on a Windows runner, so UI changes can be
-# reviewed without a Windows PC. The PNGs are uploaded as the "ui-snapshots" artifact.
+# reviewed without a Windows PC, and runs one tune-up from start to finish. The PNGs are uploaded as the "ui-snapshots" artifact.
 
 on:
   pull_request:
@@ -43,30 +43,58 @@ jobs:
           $quality = New-Object System.Drawing.Imaging.EncoderParameters 1
           $quality.Param[0] = New-Object System.Drawing.Imaging.EncoderParameter ([System.Drawing.Imaging.Encoder]::Quality), 75L
 
+          function Save-Snapshot($name) {
+            $bmp = New-Object System.Drawing.Bitmap $w, $h
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.CopyFromScreen(0, 0, 0, 0, $bmp.Size)
+            $bmp.Save("$out/$name.png", [System.Drawing.Imaging.ImageFormat]::Png)
+
+            # Also print a JPEG into the log, so the run can be reviewed without downloading the artifact.
+            $ms = New-Object System.IO.MemoryStream
+            $bmp.Save($ms, $jpeg, $quality)
+            $b64 = [Convert]::ToBase64String($ms.ToArray())
+            Write-Host "SNAPSHOT-BEGIN $name"
+            for ($i = 0; $i -lt $b64.Length; $i += 8000) { Write-Host $b64.Substring($i, [Math]::Min(8000, $b64.Length - $i)) }
+            Write-Host "SNAPSHOT-END $name"
+            $g.Dispose(); $bmp.Dispose()
+          }
+
           foreach ($theme in 'light', 'dark') {
             Set-ItemProperty $personalize AppsUseLightTheme ([int]($theme -eq 'light')) -Type DWord
             foreach ($page in 'Health', 'Startup', 'Junk', 'Registry', 'Safety') {
               $p = Start-Process $exe -ArgumentList '--page', $page, '--window', "0,0,$w,$h" -PassThru
               Start-Sleep -Seconds 18
-              $bmp = New-Object System.Drawing.Bitmap $w, $h
-              $g = [System.Drawing.Graphics]::FromImage($bmp)
-              $g.CopyFromScreen(0, 0, 0, 0, $bmp.Size)
-              $name = "$theme-$($page.ToLower())"
-              $bmp.Save("$out/$name.png", [System.Drawing.Imaging.ImageFormat]::Png)
-
-              # Also print a JPEG into the log, so the run can be reviewed without downloading the artifact.
-              $ms = New-Object System.IO.MemoryStream
-              $bmp.Save($ms, $jpeg, $quality)
-              $b64 = [Convert]::ToBase64String($ms.ToArray())
-              Write-Host "SNAPSHOT-BEGIN $name"
-              for ($i = 0; $i -lt $b64.Length; $i += 8000) { Write-Host $b64.Substring($i, [Math]::Min(8000, $b64.Length - $i)) }
-              Write-Host "SNAPSHOT-END $name"
-
-              $g.Dispose(); $bmp.Dispose()
+              Save-Snapshot "$theme-$($page.ToLower())"
               Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
               Start-Sleep -Seconds 1
             }
           }
+
+          # Run a real tune-up on this throwaway machine: open the choices, press the button, wait for the result.
+          Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+          $uia = [System.Windows.Automation.AutomationElement]
+          $p = Start-Process $exe -ArgumentList '--tune-up', '--window', "0,0,$w,$h" -PassThru
+          Start-Sleep -Seconds 18
+          Save-Snapshot 'tune-up-choices'
+          $byPid = New-Object System.Windows.Automation.PropertyCondition $uia::ProcessIdProperty, $p.Id
+          $window = $uia::RootElement.FindFirst('Children', $byPid)
+          $byName = New-Object System.Windows.Automation.PropertyCondition $uia::NameProperty, 'Run tune-up'
+          $button = $window.FindFirst('Descendants', $byName)
+          if (-not $button) { throw 'The Run tune-up button is missing' }
+          $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+          $texts = New-Object System.Windows.Automation.PropertyCondition $uia::ControlTypeProperty, ([System.Windows.Automation.ControlType]::Text)
+          $summary = $null
+          for ($i = 0; $i -lt 60 -and -not $summary; $i++) {
+            Start-Sleep -Seconds 2
+            $summary = $window.FindAll('Descendants', $texts) | ForEach-Object { $_.Current.Name } | Where-Object { $_ -like 'Your score*' }
+          }
+          Save-Snapshot 'tune-up-result'
+          if (-not $summary) { throw 'The tune-up did not report a result' }
+          Write-Host "RESULT $summary"
+          $batches = Get-ChildItem "$env:LOCALAPPDATA/SwordFish/Quarantine" -Directory -ErrorAction SilentlyContinue
+          $batches | ForEach-Object { Write-Host "QUARANTINE $($_.Name): $((Get-ChildItem $_.FullName -File).Name -join ', ')" }
+          if (-not ($batches | Where-Object { Test-Path "$($_.FullName)/quarantine.json" })) { throw 'The tune-up saved no quarantine manifest' }
+          Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
 
           $crash = Join-Path $env:LOCALAPPDATA 'SwordFish\crash.log'
           if (Test-Path $crash) { Get-Content $crash; throw 'SwordFish hit an error while taking screenshots' }

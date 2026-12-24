@@ -56,10 +56,13 @@ public partial class App : Application
             }
         });
 
+        var junkCleaner = new JunkCleaner(fileSystem, fileOps, quarantine);
+        var registryCleaner = new RegistryCleaner(writer, executor);
         var services = new AppServices(
             new StartupManager(registry, writer, executor),
-            new JunkCleaner(fileSystem, fileOps, quarantine),
-            new RegistryCleaner(writer, executor),
+            junkCleaner,
+            registryCleaner,
+            new TuneUp(junkCleaner, registryCleaner),
             quarantine,
             new BackupHistory(backupRoot, regBackup),
             restorePoints,
@@ -68,6 +71,7 @@ public partial class App : Application
         var viewModel = new MainViewModel(scanner, services);
         var window = new MainWindow { DataContext = viewModel };
         ApplyDeveloperArguments(e.Args, window, viewModel);
+        viewModel.Dashboard.ReviewAfterScan = e.Args.Contains(DashboardViewModel.TuneUpArgument);
         MainWindow = window;
         window.Show();
         viewModel.ScanCommand.Execute(null);

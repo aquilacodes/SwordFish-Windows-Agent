@@ -25,50 +25,70 @@ public sealed class JunkCleaner(IFileSystem fileSystem, IFileOperations files, Q
         var folder = quarantine.NewBatchFolder();
         var moved = new List<QuarantinedFile>();
         var skipped = 0;
-
-        for (var c = 0; c < categories.Count; c++)
+        var description = string.Join(", ", categories.Select(c => c.Name));
+        var createdAt = _clock.GetLocalNow();
+        QuarantineJournal? journal = null;
+        try
         {
-            var category = categories[c];
-            progress?.Report($"Cleaning {category.Name}…");
-            for (var p = 0; p < category.Paths.Count; p++)
+            MoveAll();
+            if (moved.Count == 0)
             {
-                var root = category.Paths[p];
-                if (!IsSafeRoot(root) || !fileSystem.DirectoryExists(root))
-                {
-                    continue;
-                }
+                return new JunkCleanupResult(0, 0, skipped, null);
+            }
 
-                foreach (var file in fileSystem.EnumerateFiles(root, PatternFor(category), recursive: true).ToList())
+            var batch = new QuarantineBatch(folder, description, createdAt, moved);
+            quarantine.SaveManifest(batch);
+            return new JunkCleanupResult(moved.Count, moved.Sum(m => m.Length), skipped, batch);
+        }
+        finally
+        {
+            if (journal is not null)
+            {
+                journal.Dispose();
+                quarantine.FinishJournal(folder, nothingMoved: moved.Count == 0);
+            }
+        }
+
+        void MoveAll()
+        {
+            for (var c = 0; c < categories.Count; c++)
+            {
+                var category = categories[c];
+                progress?.Report($"Cleaning {category.Name}…");
+                for (var p = 0; p < category.Paths.Count; p++)
                 {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    if (file.LastWriteTimeUtc > cutoff || !IsUnder(file.Path, root))
+                    var root = category.Paths[p];
+                    if (!IsSafeRoot(root) || !fileSystem.DirectoryExists(root))
                     {
                         continue;
                     }
 
-                    var relative = Path.GetRelativePath(root, file.Path);
-                    var destination = Path.Combine(folder, $"{c:D2}-{category.Id}", p.ToString(), relative);
-                    try
+                    foreach (var file in fileSystem.EnumerateFiles(root, PatternFor(category), recursive: true).ToList())
                     {
-                        files.Move(file.Path, destination);
-                        moved.Add(new QuarantinedFile(file.Path, destination, file.Length));
-                    }
-                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-                    {
-                        skipped++; // in use or protected
+                        cancellationToken.ThrowIfCancellationRequested();
+                        if (file.LastWriteTimeUtc > cutoff || !IsUnder(file.Path, root))
+                        {
+                            continue;
+                        }
+
+                        var relative = Path.GetRelativePath(root, file.Path);
+                        var destination = Path.Combine(folder, $"{c:D2}-{category.Id}", p.ToString(), relative);
+                        var entry = new QuarantinedFile(file.Path, destination, file.Length);
+                        journal ??= new QuarantineJournal(folder, description, createdAt);
+                        journal.Record(entry);
+                        try
+                        {
+                            files.Move(file.Path, destination);
+                            moved.Add(entry);
+                        }
+                        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                        {
+                            skipped++; // in use or protected
+                        }
                     }
                 }
             }
         }
-
-        QuarantineBatch? batch = null;
-        if (moved.Count > 0)
-        {
-            batch = new QuarantineBatch(folder, string.Join(", ", categories.Select(c => c.Name)), _clock.GetLocalNow(), moved);
-            quarantine.SaveManifest(batch);
-        }
-
-        return new JunkCleanupResult(moved.Count, moved.Sum(m => m.Length), skipped, batch);
     }
 
     private static string PatternFor(JunkCategory category) => category.Id == "thumbnail-cache" ? "thumbcache_*.db" : "*";

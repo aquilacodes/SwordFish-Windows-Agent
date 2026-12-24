@@ -225,7 +225,7 @@ public abstract partial class FileFinderViewModel : PageViewModel
         var cautions = string.Concat(selected.Select(r => r.Caution).OfType<string>().Distinct().Select(c => $"\n\nBe careful: {c}"));
         return mode == RemovalMode.Permanent
             ? AppServices.Confirm("Delete permanently", $"Permanently delete {what}?\n\n{list}{cautions}\n\nThis can't be undone, not even from the Recycle Bin or the Safety page.", warning: true)
-            : AppServices.Confirm("Move to Recycle Bin", $"Move {what} to the Recycle Bin?\n\n{list}{cautions}\n\nUntil the Recycle Bin is emptied, you can restore from there. If a file doesn't fit there, Windows asks before deleting it for good.");
+            : AppServices.Confirm("Move to Recycle Bin", $"Move {what} to the Recycle Bin?\n\n{list}{cautions}\n\nUntil the Recycle Bin is emptied, you can restore from there. A file that doesn't fit there is kept.");
     }
 
     /// <summary>Progress messages can arrive just after the work ends, so late ones are dropped.</summary>

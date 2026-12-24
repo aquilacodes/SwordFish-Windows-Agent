@@ -37,7 +37,7 @@ public sealed partial class LargeFilesViewModel : FileFinderViewModel
 
         Summary = result.Files.Count == 0
             ? $"No files found in {folder}."
-            : $"The {Files(result.Files.Count)} below use {Format.Bytes(result.Files.Sum(f => f.Length))}. Checked {Files(result.FilesChecked)} in {folder}.";
+            : $"Found {Files(result.Files.Count)} using {Format.Bytes(result.Files.Sum(f => f.Length))} in total. Checked {Files(result.FilesChecked)} in {folder}.";
     }
 
     protected override void ClearResults() => Results.Clear();

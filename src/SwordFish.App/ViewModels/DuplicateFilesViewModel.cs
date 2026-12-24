@@ -62,7 +62,7 @@ public sealed partial class DuplicateFilesViewModel : FileFinderViewModel
 
         Summary = result.Groups.Count == 0
             ? $"No duplicates found. Checked {Files(result.FilesChecked)} in {folder}."
-            : $"Extra copies use {Format.Bytes(result.WastedBytes)}. Checked {Files(result.FilesChecked)} in {folder}."
+            : $"Found {Format.Bytes(result.WastedBytes)} of extra copies. Checked {Files(result.FilesChecked)} in {folder}."
               + (Groups.Count < result.Groups.Count ? $" Showing the {Groups.Count:N0} of {result.Groups.Count:N0} groups that waste the most." : "");
     }
 

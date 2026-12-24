@@ -54,7 +54,7 @@ Large and duplicate files are deleted by `FileRemover`, which has no undo of its
 - its size or date changed since the scan, or
 - it is a duplicate and no unchanged copy would be left.
 
-The Recycle Bin is reached through the Windows shell with its "this will be permanently deleted" warning on, so a file too big for the bin is never deleted silently.
+Windows deletes a file for good when it can't be recycled (too big for the bin, or a drive without one). `WindowsFileDeleter` stops that: the file is kept and the page says why.
 
 `RegistryCleaner` refuses any key outside the locations the scanner checks (`Run`/`RunOnce`, `Uninstall`, `App Paths`, `SharedDLLs`), so a bug elsewhere can't turn into deleting an arbitrary key.
 

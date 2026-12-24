@@ -23,7 +23,7 @@ SwordFish isn't code-signed yet, so Windows SmartScreen may say it "protected yo
 ### Good to know
 
 - Files deleted on these pages don't go to SwordFish's quarantine, so they can't be put back from the Safety page. Use the Recycle Bin instead. Permanent deletion can't be undone.
-- If a file doesn't fit in the Recycle Bin, Windows asks before deleting it for good.
+- If a file can't go to the Recycle Bin, for example because it's too big, SwordFish keeps it and tells you.
 - Files that belong to Windows or installed programs are never listed. Online-only cloud files are skipped, because they take up no space.
 - The duplicate finder also skips app data and developer folders such as `node_modules` and `.git`, where identical files are normal.
 

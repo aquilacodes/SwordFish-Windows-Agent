@@ -1,6 +1,5 @@
 using System.Reflection;
 using System.Windows;
-using System.Windows.Interop;
 using System.Windows.Threading;
 using SwordFish.App.ViewModels;
 using SwordFish.Core;
@@ -61,7 +60,6 @@ public partial class App : Application
         var registryCleaner = new RegistryCleaner(writer, executor);
         var inventory = new PhysicalFileInventory();
         var guard = new FileGuard(folders, dataRoot);
-        nint mainWindowHandle = 0;
         var services = new AppServices(
             new StartupManager(registry, writer, executor),
             junkCleaner,
@@ -70,7 +68,7 @@ public partial class App : Application
             quarantine,
             new LargeFileFinder(inventory, guard),
             new DuplicateFileFinder(inventory, guard),
-            new FileRemover(inventory, new WindowsFileDeleter(() => mainWindowHandle), guard),
+            new FileRemover(inventory, new WindowsFileDeleter(), guard),
             guard,
             new BackupHistory(backupRoot, regBackup),
             restorePoints,
@@ -82,7 +80,6 @@ public partial class App : Application
         viewModel.Dashboard.ReviewAfterScan = e.Args.Contains(DashboardViewModel.TuneUpArgument);
         MainWindow = window;
         window.Show();
-        mainWindowHandle = new WindowInteropHelper(window).Handle;
         viewModel.ScanCommand.Execute(null);
     }
 

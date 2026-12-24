@@ -183,22 +183,24 @@ jobs:
           Assert-File "$t\copies\Downloads\report.pdf" $false
           Stop-Process -Id $p.Id -Force
 
-          # With the Recycle Bin turned off for the drive, Windows must ask before a file is deleted for good.
+          # A file that can't be recycled must be kept, not deleted for good: first with the Recycle Bin off, then with one too small for the file.
           $guid = [regex]::Match((Get-Volume -DriveLetter $env:SystemDrive[0]).UniqueId, '\{.+\}').Value
           $bin = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\BitBucket\Volume\$guid"
           New-Item -Force $bin | Out-Null
-          Set-ItemProperty $bin NukeOnDelete 1 -Type DWord
-          Set-ItemProperty $bin MaxCapacity 1000 -Type DWord
-          Start-Page 'Large' "$t\large"
-          Set-Tick "$t\large\video 23.mp4"
-          Push 'Move to Recycle Bin'
-          Start-Sleep -Seconds 2
-          Confirm-Dialog 'Move to Recycle Bin'
-          Start-Sleep -Seconds 5
-          Save-Snapshot 'recycle-bin-off'
-          Assert-File "$t\large\video 23.mp4" $true
+          foreach ($case in @(@{ Name = 'off'; Nuke = 1; Capacity = 1000 }, @{ Name = 'small'; Nuke = 0; Capacity = 5 })) {
+            Set-ItemProperty $bin NukeOnDelete $case.Nuke -Type DWord
+            Set-ItemProperty $bin MaxCapacity $case.Capacity -Type DWord
+            Start-Page 'Large' "$t\large"
+            Set-Tick "$t\large\video 23.mp4"
+            Push 'Move to Recycle Bin'
+            Start-Sleep -Seconds 2
+            Confirm-Dialog 'Move to Recycle Bin'
+            Start-Sleep -Seconds 5
+            Save-Snapshot "recycle-bin-$($case.Name)"
+            Assert-File "$t\large\video 23.mp4" $true
+            Stop-Process -Id $p.Id -Force
+          }
           Write-Host 'RESULT large and duplicate files passed'
-          Stop-Process -Id $p.Id -Force
 
           $crash = Join-Path $env:LOCALAPPDATA 'SwordFish\crash.log'
           if (Test-Path $crash) { Get-Content $crash; throw 'SwordFish hit an error while taking screenshots' }

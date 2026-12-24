@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using System.Runtime.Versioning;
 using SwordFish.Core.Abstractions;
 
 namespace SwordFish.Core.Platform;
@@ -21,24 +22,7 @@ public sealed class WindowsFileDeleter : IFileDeleter
 
         var full = Path.GetFullPath(path);
         var sink = new RecycleOnlySink();
-        Exception? error = null;
-
-        // Shell operations need a single-threaded apartment, which background tasks don't have.
-        var thread = new Thread(() =>
-        {
-            try
-            {
-                Recycle(full, sink);
-            }
-            catch (Exception ex)
-            {
-                error = ex; // stopping the operation is reported as an error too; the checks below say what happened
-            }
-        });
-        thread.SetApartmentState(ApartmentState.STA);
-        thread.Start();
-        thread.Join();
-
+        var error = RunShellOperation(full, sink);
         if (sink.CannotRecycle)
         {
             throw new IOException("it doesn't fit in the Recycle Bin, or the bin is off for this drive; use Delete permanently if you're sure");
@@ -50,6 +34,32 @@ public sealed class WindowsFileDeleter : IFileDeleter
         }
     }
 
+    /// <summary>Shell operations need a single-threaded apartment, which background tasks don't have.</summary>
+    [SupportedOSPlatform("windows")]
+    private static Exception? RunShellOperation(string path, RecycleOnlySink sink)
+    {
+        Exception? error = null;
+        var thread = new Thread(Run);
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        thread.Join();
+        return error;
+
+        [SupportedOSPlatform("windows")]
+        void Run()
+        {
+            try
+            {
+                Recycle(path, sink);
+            }
+            catch (Exception ex)
+            {
+                error = ex; // stopping the operation is reported as an error too; the caller works out what happened
+            }
+        }
+    }
+
+    [SupportedOSPlatform("windows")]
     private static void Recycle(string path, RecycleOnlySink sink)
     {
         var operation = (IFileOperation)new FileOperation();

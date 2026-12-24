@@ -1,3 +1,5 @@
+<img src="src/SwordFish.App/Assets/SwordFish.svg" alt="" width="96">
+
 # SwordFish Windows Agent
 
 An all-in-one maintenance app for Windows 11: health dashboard, startup apps, junk files and registry leftovers, built so that it can never damage the system it is trying to help.

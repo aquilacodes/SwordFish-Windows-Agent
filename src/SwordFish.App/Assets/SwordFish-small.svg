@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs><linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1C8FE3"/><stop offset="1" stop-color="#0A3F8C"/></linearGradient></defs>
+  <rect width="256" height="256" rx="52" fill="url(#sea)"/>
+  <g transform="translate(128 128) rotate(-45) scale(.88) translate(-116 -126)" fill="#FFFFFF">
+    <path d="M40 128C60 100 90 92 120 92C146 92 162 102 178 113L264 118V136L178 142C162 154 142 162 114 162C84 162 60 154 40 128Z"/>
+    <path d="M84 104C96 84 96 58 86 30C118 42 140 68 148 102Z"/>
+    <path d="M62 128C48 106 30 76 -4 66C12 88 18 108 18 128C18 148 12 168 -4 190C30 180 48 150 62 128Z"/>
+  </g>
+</svg>

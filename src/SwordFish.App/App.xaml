@@ -20,6 +20,42 @@
             <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
             <FontFamily x:Key="DisplayFont">Segoe UI Variable Display, Segoe UI</FontFamily>
 
+            <!-- Assets/SwordFish-small.svg as a vector, so the title bar stays sharp at every display scale. -->
+            <DrawingImage x:Key="AppIcon">
+                <DrawingImage.Drawing>
+                    <DrawingGroup>
+                        <GeometryDrawing>
+                            <GeometryDrawing.Brush>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                    <GradientStop Offset="0" Color="#1C8FE3" />
+                                    <GradientStop Offset="1" Color="#0A3F8C" />
+                                </LinearGradientBrush>
+                            </GeometryDrawing.Brush>
+                            <GeometryDrawing.Geometry>
+                                <RectangleGeometry Rect="0,0,256,256" RadiusX="52" RadiusY="52" />
+                            </GeometryDrawing.Geometry>
+                        </GeometryDrawing>
+                        <GeometryDrawing Brush="White">
+                            <GeometryDrawing.Geometry>
+                                <GeometryGroup FillRule="Nonzero">
+                                    <GeometryGroup.Transform>
+                                        <TransformGroup>
+                                            <TranslateTransform X="-116" Y="-126" />
+                                            <ScaleTransform ScaleX="0.88" ScaleY="0.88" />
+                                            <RotateTransform Angle="-45" />
+                                            <TranslateTransform X="128" Y="128" />
+                                        </TransformGroup>
+                                    </GeometryGroup.Transform>
+                                    <PathGeometry Figures="M40 128C60 100 90 92 120 92C146 92 162 102 178 113L264 118V136L178 142C162 154 142 162 114 162C84 162 60 154 40 128Z" />
+                                    <PathGeometry Figures="M84 104C96 84 96 58 86 30C118 42 140 68 148 102Z" />
+                                    <PathGeometry Figures="M62 128C48 106 30 76 -4 66C12 88 18 108 18 128C18 148 12 168 -4 190C30 180 48 150 62 128Z" />
+                                </GeometryGroup>
+                            </GeometryDrawing.Geometry>
+                        </GeometryDrawing>
+                    </DrawingGroup>
+                </DrawingImage.Drawing>
+            </DrawingImage>
+
             <!--
                 Type follows the Windows 11 ramp: Title 28, Subtitle 20, Body strong 14, Body 14, Caption 12.
                 Secondary text uses the theme's secondary text brush rather than opacity, so it stays legible on Mica.

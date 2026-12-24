@@ -2,6 +2,10 @@
 
 Each `## v<version>` section becomes the notes of that GitHub Release. Add the section before pushing the tag; the release workflow refuses to run without it.
 
+## Unreleased
+
+- **App icon**: SwordFish has its own icon in File Explorer, the taskbar and the title bar.
+
 ## v0.3.0 (beta)
 
 A fresher look that fits in with Windows 11. It uses only the styling built into Windows, so the download stays the same size. Scanning and the safety features are unchanged.

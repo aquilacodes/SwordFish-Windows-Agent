@@ -29,8 +29,7 @@
 
         <!-- Title bar -->
         <StackPanel Grid.ColumnSpan="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="18,0,0,0">
-            <TextBlock Text="&#xE945;" Style="{StaticResource Glyph}" FontSize="15"
-                       Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+            <Image Source="{StaticResource AppIcon}" Width="16" Height="16" VerticalAlignment="Center" />
             <TextBlock Text="SwordFish" FontSize="12" Margin="12,0,0,0" VerticalAlignment="Center" />
             <TextBlock Text="{Binding Version}" FontSize="12" Margin="8,0,0,0" VerticalAlignment="Center"
                        Foreground="{DynamicResource TextFillColorTertiaryBrush}" />

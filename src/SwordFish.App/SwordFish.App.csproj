@@ -7,6 +7,8 @@
     <RootNamespace>SwordFish.App</RootNamespace>
     <AssemblyName>SwordFish</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- Also becomes the window and taskbar icon. The SVGs next to it are the artwork it was made from. -->
+    <ApplicationIcon>Assets\SwordFish.ico</ApplicationIcon>
     <!-- WPF's Fluent (Windows 11) theme is still marked experimental. -->
     <NoWarn>$(NoWarn);WPF0001</NoWarn>
   </PropertyGroup>

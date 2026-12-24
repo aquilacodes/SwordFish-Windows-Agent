@@ -15,7 +15,8 @@ public sealed record FileRemoval(FileEntry File, IReadOnlyList<FileEntry>? Copie
 
 public sealed record FileRemovalFailure(string Path, string Reason);
 
-public sealed record FileRemovalResult(IReadOnlyList<FileEntry> Removed, IReadOnlyList<FileRemovalFailure> Failures)
+/// <param name="NotRecycled">Files meant for the Recycle Bin that Windows deleted for good, after asking.</param>
+public sealed record FileRemovalResult(IReadOnlyList<FileEntry> Removed, IReadOnlyList<FileRemovalFailure> Failures, int NotRecycled = 0)
 {
     public long RemovedBytes => Removed.Sum(f => f.Length);
 }
@@ -35,6 +36,7 @@ public sealed class FileRemover(IFileInventory inventory, IFileDeleter deleter, 
         var selected = removals.Select(r => r.File.Path).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var removed = new List<FileEntry>();
         var failures = new List<FileRemovalFailure>();
+        var notRecycled = 0;
         for (var i = 0; i < removals.Count; i++)
         {
             if (cancellationToken.IsCancellationRequested)
@@ -56,9 +58,9 @@ public sealed class FileRemover(IFileInventory inventory, IFileDeleter deleter, 
                 {
                     deleter.DeletePermanently(removal.File.Path);
                 }
-                else
+                else if (!deleter.MoveToRecycleBin(removal.File.Path))
                 {
-                    deleter.MoveToRecycleBin(removal.File.Path);
+                    notRecycled++;
                 }
 
                 removed.Add(removal.File);
@@ -69,7 +71,7 @@ public sealed class FileRemover(IFileInventory inventory, IFileDeleter deleter, 
             }
         }
 
-        return new FileRemovalResult(removed, failures);
+        return new FileRemovalResult(removed, failures, notRecycled);
     }
 
     private string? ReasonToKeep(FileRemoval removal, HashSet<string> selected)

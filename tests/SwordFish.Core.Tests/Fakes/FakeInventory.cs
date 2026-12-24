@@ -65,7 +65,14 @@ public sealed class FakeInventory : IFileInventory, IFileDeleter
 
     public string? GetIdentity(string path) => Identities.GetValueOrDefault(path);
 
-    public void MoveToRecycleBin(string path) => Remove(path, Recycled);
+    /// <summary>Files Windows deletes for good, after asking, because they don't fit in the bin.</summary>
+    public HashSet<string> TooBigForBin { get; } = [];
+
+    public bool MoveToRecycleBin(string path)
+    {
+        Remove(path, Recycled);
+        return !TooBigForBin.Contains(path);
+    }
 
     public void DeletePermanently(string path) => Remove(path, Deleted);
 

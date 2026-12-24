@@ -203,6 +203,7 @@ public abstract partial class FileFinderViewModel : PageViewModel
         var done = $"{Files(result.Removed.Count)} ({Format.Bytes(result.RemovedBytes)})";
         var text = result.Removed.Count == 0 ? "Nothing was deleted."
             : mode == RemovalMode.Permanent ? $"Permanently deleted {done}."
+            : result.NotRecycled > 0 ? $"Deleted {done}. {Files(result.NotRecycled)} didn't fit in the Recycle Bin and can't be restored."
             : $"Moved {done} to the Recycle Bin. The space is freed when you empty it.";
         if (result.Failures.Count > 0)
         {

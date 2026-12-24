@@ -33,6 +33,16 @@ public class FileRemoverTests
     }
 
     [Fact]
+    public async Task Reports_files_that_did_not_reach_the_recycle_bin()
+    {
+        var a = Add(@"C:\d\a");
+        var big = Add(@"C:\d\big");
+        _files.TooBigForBin.Add(big.Path);
+
+        Assert.Equal(1, (await Remove(RemovalMode.RecycleBin, new(a), new(big))).NotRecycled);
+    }
+
+    [Fact]
     public async Task Keeps_files_that_changed_disappeared_or_are_protected()
     {
         var changed = Add(@"C:\d\changed");

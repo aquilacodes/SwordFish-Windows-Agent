@@ -21,6 +21,8 @@ public sealed partial class MainViewModel : ObservableObject
             Dashboard,
             new StartupViewModel(services.Startup, rescan),
             new CleanupViewModel(services.Junk, rescan),
+            new LargeFilesViewModel(services.LargeFiles, services.FileRemover, services.FileGuard, rescan),
+            new DuplicateFilesViewModel(services.DuplicateFiles, services.FileRemover, services.FileGuard, rescan),
             new RegistryViewModel(services.Registry, rescan),
             Safety,
         ];

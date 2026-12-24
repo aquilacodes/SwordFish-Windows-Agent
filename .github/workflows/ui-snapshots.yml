@@ -1,7 +1,8 @@
 name: UI snapshots
 
 # Screenshots every page in light and dark mode on a Windows runner, so UI changes can be
-# reviewed without a Windows PC, and runs one tune-up from start to finish. The PNGs are uploaded as the "ui-snapshots" artifact.
+# reviewed without a Windows PC, runs one tune-up from start to finish,
+# and deletes test files from the large and duplicate file pages. The PNGs are uploaded as the "ui-snapshots" artifact.
 
 on:
   pull_request:
@@ -61,7 +62,7 @@ jobs:
 
           foreach ($theme in 'light', 'dark') {
             Set-ItemProperty $personalize AppsUseLightTheme ([int]($theme -eq 'light')) -Type DWord
-            foreach ($page in 'Health', 'Startup', 'Junk', 'Registry', 'Safety') {
+            foreach ($page in 'Health', 'Startup', 'Junk', 'Large', 'Duplicate', 'Registry', 'Safety') {
               $p = Start-Process $exe -ArgumentList '--page', $page, '--window', "0,0,$w,$h" -PassThru
               Start-Sleep -Seconds 18
               Save-Snapshot "$theme-$($page.ToLower())"
@@ -95,6 +96,99 @@ jobs:
           $batches | ForEach-Object { Write-Host "QUARANTINE $($_.Name): $((Get-ChildItem $_.FullName -File).Name -join ', ')" }
           if (-not ($batches | Where-Object { Test-Path "$($_.FullName)/quarantine.json" })) { throw 'The tune-up saved no quarantine manifest' }
           Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+
+          # Delete real files from the large and duplicate file pages.
+          function New-TestFile($path, $mb, $seed) {
+            New-Item -ItemType Directory -Force (Split-Path $path) | Out-Null
+            $bytes = New-Object byte[] ($mb * 1MB)
+            (New-Object Random $seed).NextBytes($bytes)
+            [IO.File]::WriteAllBytes($path, $bytes)
+          }
+          function Find-Named($root, $name, $type) {
+            $condition = New-Object System.Windows.Automation.AndCondition (New-Object System.Windows.Automation.PropertyCondition $uia::NameProperty, $name), (New-Object System.Windows.Automation.PropertyCondition $uia::ControlTypeProperty, $type)
+            for ($i = 0; $i -lt 30; $i++) {
+              $found = $root.FindFirst('Descendants', $condition)
+              if ($found) { return $found }
+              Start-Sleep -Milliseconds 500
+            }
+            Save-Snapshot 'failure'
+            throw "Could not find '$name'"
+          }
+          function Start-Page($page, $folder) {
+            $script:p = Start-Process $exe -ArgumentList '--page', $page, '--find', $folder, '--window', "0,0,$w,$h" -PassThru
+            Start-Sleep -Seconds 15
+            $script:window = $uia::RootElement.FindFirst('Children', (New-Object System.Windows.Automation.PropertyCondition $uia::ProcessIdProperty, $script:p.Id))
+          }
+          function Set-Tick($path) { (Find-Named $window $path ([System.Windows.Automation.ControlType]::CheckBox)).GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Toggle() }
+          function Push($name) { (Find-Named $window $name ([System.Windows.Automation.ControlType]::Button)).GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() }
+          function Assert-File($path, $exists) { if ((Test-Path $path) -ne $exists) { Save-Snapshot 'failure'; throw "Expected exists=$exists for $path" } }
+          function Get-Recycled { (New-Object -ComObject Shell.Application).Namespace(10).Items() | ForEach-Object { $_.ExtendedProperty('System.Recycle.DeletedFrom') + '\' + $_.Name } }
+
+          $t = "$env:SystemDrive\SwordFishTest"
+          1..25 | ForEach-Object { New-TestFile "$t\large\video $_.mp4" $_ $_ }
+          Start-Page 'Large' "$t\large"
+          Set-Tick "$t\large\video 25.mp4"
+          Save-Snapshot 'large-files'
+          Push 'Move to Recycle Bin'
+          Start-Sleep -Seconds 2
+          Save-Snapshot 'large-files-confirm'
+          Push 'OK'
+          Start-Sleep -Seconds 5
+          Assert-File "$t\large\video 25.mp4" $false
+          $recycled = @(Get-Recycled)
+          Write-Host "RECYCLED $($recycled -join ', ')"
+          if (-not ($recycled -like '*video 25*')) { throw 'The file is not in the Recycle Bin' }
+          Set-Tick "$t\large\video 24.mp4"
+          Push 'Delete permanently'
+          Start-Sleep -Seconds 2
+          Save-Snapshot 'large-files-permanent-confirm'
+          Push 'OK'
+          Start-Sleep -Seconds 5
+          Assert-File "$t\large\video 24.mp4" $false
+          if (@(Get-Recycled) -like '*video 24*') { throw 'A permanently deleted file is in the Recycle Bin' }
+          Save-Snapshot 'large-files-result'
+          Stop-Process -Id $p.Id -Force
+
+          New-TestFile "$t\copies\Pictures\beach.jpg" 6 1
+          New-Item -ItemType Directory -Force "$t\copies\Downloads" | Out-Null
+          Copy-Item "$t\copies\Pictures\beach.jpg" "$t\copies\Pictures\beach (1).jpg"
+          Copy-Item "$t\copies\Pictures\beach.jpg" "$t\copies\Downloads\IMG_2041.jpg"
+          New-TestFile "$t\copies\Pictures\same size.jpg" 6 2
+          New-TestFile "$t\copies\Documents\report.pdf" 3 3
+          Copy-Item "$t\copies\Documents\report.pdf" "$t\copies\Downloads\report.pdf"
+          Start-Page 'Duplicate' "$t\copies"
+          Push 'Select extra copies'
+          Start-Sleep -Seconds 1
+          Save-Snapshot 'duplicate-files'
+          Push 'Move to Recycle Bin'
+          Start-Sleep -Seconds 2
+          Push 'OK'
+          Start-Sleep -Seconds 5
+          Save-Snapshot 'duplicate-files-result'
+          Assert-File "$t\copies\Pictures\beach.jpg" $true
+          Assert-File "$t\copies\Pictures\same size.jpg" $true
+          Assert-File "$t\copies\Documents\report.pdf" $true
+          Assert-File "$t\copies\Pictures\beach (1).jpg" $false
+          Assert-File "$t\copies\Downloads\IMG_2041.jpg" $false
+          Assert-File "$t\copies\Downloads\report.pdf" $false
+          Stop-Process -Id $p.Id -Force
+
+          # With the Recycle Bin turned off for the drive, Windows must ask before a file is deleted for good.
+          $guid = [regex]::Match((Get-Volume -DriveLetter $env:SystemDrive[0]).UniqueId, '\{.+\}').Value
+          $bin = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\BitBucket\Volume\$guid"
+          New-Item -Force $bin | Out-Null
+          Set-ItemProperty $bin NukeOnDelete 1 -Type DWord
+          Set-ItemProperty $bin MaxCapacity 1000 -Type DWord
+          Start-Page 'Large' "$t\large"
+          Set-Tick "$t\large\video 23.mp4"
+          Push 'Move to Recycle Bin'
+          Start-Sleep -Seconds 2
+          Push 'OK'
+          Start-Sleep -Seconds 5
+          Save-Snapshot 'recycle-bin-off'
+          Assert-File "$t\large\video 23.mp4" $true
+          Write-Host 'RESULT large and duplicate files passed'
+          Stop-Process -Id $p.Id -Force
 
           $crash = Join-Path $env:LOCALAPPDATA 'SwordFish\crash.log'
           if (Test-Path $crash) { Get-Content $crash; throw 'SwordFish hit an error while taking screenshots' }

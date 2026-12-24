@@ -2,6 +2,31 @@
 
 Each `## v<version>` section becomes the notes of that GitHub Release. Add the section before pushing the tag; the release workflow refuses to run without it.
 
+## v1.1.0
+
+Find out what is filling up your drive, and delete it without leaving SwordFish.
+
+### Downloads
+
+- **SwordFish-1.1.0-win-x64.exe**: the one most people want. A single file with .NET built in; nothing to install, just run it.
+- **SwordFish-1.1.0-win-x64-needs-dotnet10.exe**: a much smaller download for PCs that already have the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0).
+- **SHA256SUMS.txt**: checksums to verify your download.
+
+SwordFish isn't code-signed yet, so Windows SmartScreen may say it "protected your PC". Choose **More info**, then **Run anyway**.
+
+### What's new
+
+- **Large files**: lists the 20 largest files in your user folder, a drive or any folder you choose. You can show up to 200.
+- **Duplicate files**: finds files with exactly the same content, even if their names differ. It suggests which copy to keep and never deletes the last one.
+- On both pages, tick files and choose **Move to Recycle Bin** or **Delete permanently**. SwordFish asks first, and nothing is ticked for you.
+
+### Good to know
+
+- Files deleted on these pages don't go to SwordFish's quarantine, so they can't be put back from the Safety page. Use the Recycle Bin instead. Permanent deletion can't be undone.
+- If a file doesn't fit in the Recycle Bin, Windows asks before deleting it for good.
+- Files that belong to Windows or installed programs are never listed. Online-only cloud files are skipped, because they take up no space.
+- The duplicate finder also skips app data and developer folders such as `node_modules` and `.git`, where identical files are normal.
+
 ## v1.0.0
 
 The first stable release. SwordFish can now fix what it finds from one button.

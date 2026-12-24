@@ -58,12 +58,18 @@ public partial class App : Application
 
         var junkCleaner = new JunkCleaner(fileSystem, fileOps, quarantine);
         var registryCleaner = new RegistryCleaner(writer, executor);
+        var inventory = new PhysicalFileInventory();
+        var guard = new FileGuard(folders, dataRoot);
         var services = new AppServices(
             new StartupManager(registry, writer, executor),
             junkCleaner,
             registryCleaner,
             new TuneUp(junkCleaner, registryCleaner),
             quarantine,
+            new LargeFileFinder(inventory, guard),
+            new DuplicateFileFinder(inventory, guard),
+            new FileRemover(inventory, new WindowsFileDeleter(), guard),
+            guard,
             new BackupHistory(backupRoot, regBackup),
             restorePoints,
             backupRoot);
@@ -79,6 +85,7 @@ public partial class App : Application
 
     /// <summary>
     /// <c>--page Startup</c> opens a page and <c>--window x,y,width,height</c> places the window.
+    /// After <c>--page Large</c> or <c>--page Duplicate</c>, <c>--find folder</c> starts looking in that folder.
     /// Used by the UI snapshot workflow to take screenshots of each page.
     /// </summary>
     private static void ApplyDeveloperArguments(string[] args, Window window, MainViewModel viewModel)
@@ -89,6 +96,10 @@ public partial class App : Application
             {
                 case "--page":
                     viewModel.SelectPage(args[i + 1]);
+                    break;
+                case "--find" when viewModel.SelectedPage is FileFinderViewModel finder:
+                    finder.UseFolder(args[i + 1]);
+                    finder.FindCommand.Execute(null);
                     break;
                 case "--window":
                     var parts = args[i + 1].Split(',').Select(p => double.TryParse(p, System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : double.NaN).ToArray();
@@ -117,7 +128,7 @@ public partial class App : Application
         }
 
         MessageBox.Show(
-            $"Something went wrong: {e.Exception.Message}\n\nNo change was left half-done: every change is backed up before it runs. Details were saved to {log}.",
+            $"Something went wrong: {e.Exception.Message}\n\nClean-ups and registry changes are backed up before they run, so you can undo them from the Safety page. Details were saved to {log}.",
             "SwordFish", MessageBoxButton.OK, MessageBoxImage.Error);
         e.Handled = true;
     }

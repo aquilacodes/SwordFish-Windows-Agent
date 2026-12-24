@@ -2,9 +2,9 @@
 
 # SwordFish Windows Agent
 
-An all-in-one maintenance app for Windows 11: health dashboard, startup apps, junk files and registry leftovers, built so that it can never damage the system it is trying to help.
+An all-in-one maintenance app for Windows 11: health dashboard, startup apps, junk files, large and duplicate files, and registry leftovers, built so that it can never damage the system it is trying to help.
 
-> **Status: v1.0.** Scans are read-only. Fixes run only when you click them, and every fix is backed up first and can be undone from the Safety page.
+> **Status: v1.1.** Scans are read-only. Fixes run only when you click them, and are backed up first so you can undo them from the Safety page. The exception is deleting large or duplicate files you pick yourself: those go to the Recycle Bin or are deleted for good, whichever you choose.
 
 ## Download
 
@@ -24,6 +24,7 @@ The app isn't code-signed yet, so SmartScreen may warn on first launch (**More i
 | **Health** | **Tune up** cleans junk files and removes registry leftovers in one go, after you choose which. It uses the same backups as the pages below and shows your score before and after. |
 | **Startup apps** | **Disable / Enable** any app, the same way Task Manager does (writes the `StartupApproved` flag; the app's own entry is never touched). `.reg` backup first. |
 | **Junk files** | **Clean selected** categories. Files older than 24 hours are moved to a quarantine (`%LOCALAPPDATA%\SwordFish\Quarantine`) and deleted for good after 3 days, or when you empty it. Files in use are skipped. |
+| **Large files**, **Duplicate files** | **Move to Recycle Bin** or **Delete permanently**, for the files you tick. Nothing is ticked for you, and one copy of a duplicate is always kept. |
 | **Registry** | **Remove selected** leftovers. Needs a System Restore point *and* a `.reg` backup of every key; if either fails, nothing is removed. Only the locations the scanner checks can ever be touched. |
 | **Safety** | **Undo** any registry change (imports its backup), **Put back** a junk clean-up, **Empty quarantine**. |
 
@@ -32,6 +33,8 @@ The app isn't code-signed yet, so SmartScreen may warn on first launch (**More i
 | **Health** | A 0–100 score with every deduction explained, plus drives, memory, uptime, Windows version and pending restarts. |
 | **Startup apps** | Everything that launches at sign-in: `Run`/`RunOnce` keys for you and all users (64- and 32-bit) and both Startup folders, with the enabled/disabled state from Task Manager and a flag for entries whose program is gone. |
 | **Junk files** | Size of your temp folder, Windows temp, the Windows Update download cache, thumbnail cache, crash dumps, error reports and the Delivery Optimization cache. Only files older than 24 hours count as reclaimable. |
+| **Large files** | The 20 largest files (up to 200) in your user folder, a drive or a folder you choose. Runs when you press **Find**. |
+| **Duplicate files** | Files with identical content (same size, then same SHA-256), grouped, with the copy to keep suggested. Files under 1 MB are left out unless you ask for them. |
 | **Registry** | Startup entries pointing to missing programs, "installed" apps whose folder and uninstaller are both gone, broken App Paths and stale SharedDLLs references. Checks are conservative: a finding means the target really is missing. |
 | **Safety** | Shows whether SwordFish is elevated, lets you create a restore point, and opens the backups folder. |
 
@@ -45,9 +48,17 @@ All registry changes go through `SafeChangeExecutor` (`src/SwordFish.Core/Safety
 
 Junk files aren't covered by System Restore, so the junk cleaner moves them into a quarantine instead of deleting them (`Quarantine`, `JunkCleaner` in `src/SwordFish.Core/Actions`). Each move is written to a journal first, so a clean-up that was cut short can still be put back. It never cleans a drive root or a top-level folder, whatever a category says.
 
+Large and duplicate files are deleted by `FileRemover`, which has no undo of its own. Just before deleting, it checks each file again and keeps it if:
+
+- it belongs to Windows, an installed program or SwordFish itself (`FileGuard`),
+- its size or date changed since the scan, or
+- it is a duplicate and no unchanged copy would be left.
+
+Windows deletes a file for good when it can't be recycled (too big for the bin, or a drive without one). `WindowsFileDeleter` checks the bin's size and stops the shell if it wouldn't recycle: the file is kept and the page says why. If Windows still can't recycle it, Windows asks first.
+
 `RegistryCleaner` refuses any key outside the locations the scanner checks (`Run`/`RunOnce`, `Uninstall`, `App Paths`, `SharedDLLs`), so a bug elsewhere can't turn into deleting an arbitrary key.
 
-The scanners can't change anything even by mistake: they receive `IRegistryReader` and `IFileSystem`, which have no write methods, and the real registry is opened read-only.
+The scanners can't change anything even by mistake: they receive `IRegistryReader`, `IFileSystem` and `IFileInventory`, which have no write methods, and the real registry is opened read-only.
 
 ## Project layout
 

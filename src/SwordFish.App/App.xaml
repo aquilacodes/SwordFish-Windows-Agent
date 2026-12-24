@@ -222,10 +222,72 @@
                 </Grid>
             </DataTemplate>
 
+            <!-- One file on the Large files and Duplicate files pages. -->
+            <DataTemplate x:Key="FileRow" DataType="{x:Type vm:FileRow}">
+                <Border Style="{StaticResource GroupRow}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="36" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <CheckBox IsChecked="{Binding IsSelected}" VerticalAlignment="Center" MinWidth="0" Padding="0"
+                                  AutomationProperties.Name="{Binding Path}" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,16,0">
+                            <TextBlock Text="{Binding Name}" Style="{StaticResource RowTitle}" TextWrapping="NoWrap"
+                                       TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
+                            <TextBlock Text="{Binding Folder}" Style="{StaticResource Caption}" Margin="0,2,0,0" TextWrapping="NoWrap"
+                                       TextTrimming="CharacterEllipsis" ToolTip="{Binding Folder}" />
+                            <TextBlock Text="Suggested copy to keep" Style="{StaticResource Caption}" Margin="0,2,0,0"
+                                       Foreground="{DynamicResource SystemFillColorSuccessBrush}"
+                                       Visibility="{Binding IsSuggestedKeeper, Converter={StaticResource BoolToVisibility}}" />
+                            <TextBlock Text="{Binding Caution}" Style="{StaticResource Caption}" Margin="0,2,0,0"
+                                       Foreground="{DynamicResource SystemFillColorCautionBrush}"
+                                       Visibility="{Binding Caution, Converter={StaticResource NullToCollapsed}}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" VerticalAlignment="Center" MinWidth="96">
+                            <TextBlock Text="{Binding Length, Converter={StaticResource Bytes}}" HorizontalAlignment="Right" FontSize="14" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding ModifiedText}" Style="{StaticResource Caption}" HorizontalAlignment="Right" />
+                        </StackPanel>
+                        <Button Grid.Column="3" Command="{Binding ShowInFolderCommand}" Background="Transparent" BorderThickness="0" Padding="8"
+                                Margin="12,0,0,0" VerticalAlignment="Center" ToolTip="Show in File Explorer" AutomationProperties.Name="Show in File Explorer">
+                            <TextBlock Text="&#xE838;" FontFamily="{StaticResource IconFont}" FontSize="16" />
+                        </Button>
+                    </Grid>
+                </Border>
+            </DataTemplate>
+            <!-- Progress, totals and the two ways to delete. DataContext is a FileFinderViewModel. -->
+            <DataTemplate x:Key="FileFinderActions">
+                <StackPanel>
+                    <StackPanel Margin="0,16,0,0" Visibility="{Binding Activity, Converter={StaticResource NullToCollapsed}}">
+                        <ProgressBar IsIndeterminate="True" Height="3" MaxWidth="400" HorizontalAlignment="Stretch" />
+                        <TextBlock Text="{Binding Activity}" Style="{StaticResource Caption}" Margin="0,8,0,0" />
+                    </StackPanel>
+                    <Border Style="{StaticResource InfoBar}">
+                        <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource InfoBarContent}" />
+                    </Border>
+                    <Grid Margin="0,20,0,8" Visibility="{Binding HasResults, Converter={StaticResource BoolToVisibility}}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="{Binding SelectionText, TargetNullValue='Tick the files you want to delete.'}" VerticalAlignment="Center"
+                                   FontSize="14" TextTrimming="CharacterEllipsis" />
+                        <Button Grid.Column="1" Command="{Binding RecycleCommand}" Style="{DynamicResource AccentButtonStyle}"
+                                Padding="16,6" Margin="16,0,0,0" Content="Move to Recycle Bin" />
+                        <Button Grid.Column="2" Command="{Binding DeletePermanentlyCommand}" Padding="16,6" Margin="8,0,0,0" Content="Delete permanently" />
+                    </Grid>
+                </StackPanel>
+            </DataTemplate>
+
             <DataTemplate DataType="{x:Type vm:DashboardViewModel}"><views:DashboardView /></DataTemplate>
             <DataTemplate DataType="{x:Type vm:StartupViewModel}"><views:StartupView /></DataTemplate>
             <DataTemplate DataType="{x:Type vm:CleanupViewModel}"><views:CleanupView /></DataTemplate>
             <DataTemplate DataType="{x:Type vm:RegistryViewModel}"><views:RegistryView /></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:LargeFilesViewModel}"><views:LargeFilesView /></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:DuplicateFilesViewModel}"><views:DuplicateFilesView /></DataTemplate>
             <DataTemplate DataType="{x:Type vm:SafetyViewModel}"><views:SafetyView /></DataTemplate>
         </ResourceDictionary>
     </Application.Resources>

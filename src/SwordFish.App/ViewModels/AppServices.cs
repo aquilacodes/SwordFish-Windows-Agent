@@ -4,16 +4,24 @@ using System.Security.Principal;
 using System.Windows;
 using SwordFish.Core.Actions;
 using SwordFish.Core.Safety;
+using SwordFish.Core.Scanners;
 
 namespace SwordFish.App.ViewModels;
 
-/// <summary>Everything the pages need to change the system. Each of these backs up first.</summary>
+/// <summary>
+/// Everything the pages need to change the system. Each of these backs up first, except <see cref="FileRemover"/>,
+/// which deletes files the person picked one by one.
+/// </summary>
 public sealed record AppServices(
     StartupManager Startup,
     JunkCleaner Junk,
     RegistryCleaner Registry,
     TuneUp TuneUp,
     Quarantine Quarantine,
+    LargeFileFinder LargeFiles,
+    DuplicateFileFinder DuplicateFiles,
+    FileRemover FileRemover,
+    FileGuard FileGuard,
     BackupHistory Backups,
     IRestorePointService RestorePoints,
     string BackupRoot)
@@ -40,6 +48,6 @@ public sealed record AppServices(
         }
     }
 
-    public static bool Confirm(string title, string message) =>
-        MessageBox.Show(message, title, MessageBoxButton.OKCancel, MessageBoxImage.Question, MessageBoxResult.Cancel) == MessageBoxResult.OK;
+    public static bool Confirm(string title, string message, bool warning = false) =>
+        MessageBox.Show(message, title, MessageBoxButton.OKCancel, warning ? MessageBoxImage.Warning : MessageBoxImage.Question, MessageBoxResult.Cancel) == MessageBoxResult.OK;
 }

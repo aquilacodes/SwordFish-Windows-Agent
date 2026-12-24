@@ -121,6 +121,16 @@ jobs:
           }
           function Set-Tick($path) { (Find-Named $window $path ([System.Windows.Automation.ControlType]::CheckBox)).GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Toggle() }
           function Push($name) { (Find-Named $window $name ([System.Windows.Automation.ControlType]::Button)).GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() }
+          # Message boxes are classic dialogs that UI Automation can't read here, so find them by title and send the OK command.
+          Add-Type -Namespace Native -Name User32 -MemberDefinition @'
+          [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string className, string title);
+          [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
+          '@
+          function Confirm-Dialog($title) {
+            $dialog = [Native.User32]::FindWindow('#32770', $title)
+            if ($dialog -eq [IntPtr]::Zero) { Save-Snapshot 'failure'; throw "The '$title' dialog did not open" }
+            [Native.User32]::PostMessage($dialog, 0x0111, [IntPtr]1, [IntPtr]::Zero) | Out-Null
+          }
           function Assert-File($path, $exists) { if ((Test-Path $path) -ne $exists) { Save-Snapshot 'failure'; throw "Expected exists=$exists for $path" } }
           function Get-Recycled { (New-Object -ComObject Shell.Application).Namespace(10).Items() | ForEach-Object { $_.ExtendedProperty('System.Recycle.DeletedFrom') + '\' + $_.Name } }
 
@@ -132,7 +142,7 @@ jobs:
           Push 'Move to Recycle Bin'
           Start-Sleep -Seconds 2
           Save-Snapshot 'large-files-confirm'
-          Push 'OK'
+          Confirm-Dialog 'Move to Recycle Bin'
           Start-Sleep -Seconds 5
           Assert-File "$t\large\video 25.mp4" $false
           $recycled = @(Get-Recycled)
@@ -142,7 +152,7 @@ jobs:
           Push 'Delete permanently'
           Start-Sleep -Seconds 2
           Save-Snapshot 'large-files-permanent-confirm'
-          Push 'OK'
+          Confirm-Dialog 'Delete permanently'
           Start-Sleep -Seconds 5
           Assert-File "$t\large\video 24.mp4" $false
           if (@(Get-Recycled) -like '*video 24*') { throw 'A permanently deleted file is in the Recycle Bin' }
@@ -162,7 +172,7 @@ jobs:
           Save-Snapshot 'duplicate-files'
           Push 'Move to Recycle Bin'
           Start-Sleep -Seconds 2
-          Push 'OK'
+          Confirm-Dialog 'Move to Recycle Bin'
           Start-Sleep -Seconds 5
           Save-Snapshot 'duplicate-files-result'
           Assert-File "$t\copies\Pictures\beach.jpg" $true
@@ -183,7 +193,7 @@ jobs:
           Set-Tick "$t\large\video 23.mp4"
           Push 'Move to Recycle Bin'
           Start-Sleep -Seconds 2
-          Push 'OK'
+          Confirm-Dialog 'Move to Recycle Bin'
           Start-Sleep -Seconds 5
           Save-Snapshot 'recycle-bin-off'
           Assert-File "$t\large\video 23.mp4" $true

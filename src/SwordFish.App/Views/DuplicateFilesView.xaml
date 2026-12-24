@@ -8,45 +8,51 @@
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=vm:DuplicateFilesViewModel}">
     <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,40,32" Focusable="False">
-        <StackPanel MaxWidth="1000" HorizontalAlignment="Left">
-            <TextBlock Text="{Binding Summary}" Style="{StaticResource PageSummary}" />
+        <!-- The column keeps lists full width up to 1000, where a left-aligned panel would shrink to its content. -->
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MaxWidth="1000" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+                <TextBlock Text="{Binding Summary}" Style="{StaticResource PageSummary}" />
 
-            <WrapPanel Margin="0,12,0,0">
-                <ComboBox ItemsSource="{Binding Locations}" SelectedItem="{Binding Location}" MinWidth="150" MaxWidth="320" Margin="0,4,8,4"
-                          AutomationProperties.Name="Where to look" />
-                <Button Content="Choose folder…" Command="{Binding ChooseFolderCommand}" Padding="12,6" Margin="0,4,8,4" />
-                <ComboBox ItemsSource="{Binding MinimumSizes}" SelectedItem="{Binding MinimumSize}" MinWidth="150" Margin="0,4,8,4"
-                          AutomationProperties.Name="Smallest file size" />
-                <Button Content="Find" Command="{Binding FindCommand}" Style="{DynamicResource AccentButtonStyle}" Padding="24,6" Margin="0,4,8,4" />
-                <Button Content="Stop" Command="{Binding FindCancelCommand}" Padding="16,6" Margin="0,4,0,4"
-                        Visibility="{Binding FindCommand.IsRunning, Converter={StaticResource BoolToVisibility}}" />
-            </WrapPanel>
+                <WrapPanel Margin="0,12,0,0">
+                    <ComboBox ItemsSource="{Binding Locations}" SelectedItem="{Binding Location}" MinWidth="150" MaxWidth="320" Margin="0,4,8,4"
+                              AutomationProperties.Name="Where to look" />
+                    <Button Content="Choose folder…" Command="{Binding ChooseFolderCommand}" Padding="12,6" Margin="0,4,8,4" />
+                    <ComboBox ItemsSource="{Binding MinimumSizes}" SelectedItem="{Binding MinimumSize}" MinWidth="150" Margin="0,4,8,4"
+                              AutomationProperties.Name="Smallest file size" />
+                    <Button Content="Find" Command="{Binding FindCommand}" Style="{DynamicResource AccentButtonStyle}" Padding="24,6" Margin="0,4,8,4" />
+                    <Button Content="Stop" Command="{Binding FindCancelCommand}" Padding="16,6" Margin="0,4,0,4"
+                            Visibility="{Binding FindCommand.IsRunning, Converter={StaticResource BoolToVisibility}}" />
+                </WrapPanel>
 
-            <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource FileFinderActions}" />
+                <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource FileFinderActions}" />
 
-            <StackPanel Visibility="{Binding HasResults, Converter={StaticResource BoolToVisibility}}">
-                <StackPanel Orientation="Horizontal">
-                    <Button Content="Select extra copies" Command="{Binding SelectExtrasCommand}" Padding="10,4"
-                            ToolTip="Ticks every copy except the suggested one to keep">
-                        <Button.CommandParameter><sys:Boolean>True</sys:Boolean></Button.CommandParameter>
-                    </Button>
-                    <Button Content="Select none" Command="{Binding SelectExtrasCommand}" Padding="10,4" Margin="8,0,0,0">
-                        <Button.CommandParameter><sys:Boolean>False</sys:Boolean></Button.CommandParameter>
-                    </Button>
+                <StackPanel Visibility="{Binding HasResults, Converter={StaticResource BoolToVisibility}}">
+                    <StackPanel Orientation="Horizontal">
+                        <Button Content="Select extra copies" Command="{Binding SelectExtrasCommand}" Padding="10,4"
+                                ToolTip="Ticks every copy except the suggested one to keep">
+                            <Button.CommandParameter><sys:Boolean>True</sys:Boolean></Button.CommandParameter>
+                        </Button>
+                        <Button Content="Select none" Command="{Binding SelectExtrasCommand}" Padding="10,4" Margin="8,0,0,0">
+                            <Button.CommandParameter><sys:Boolean>False</sys:Boolean></Button.CommandParameter>
+                        </Button>
+                    </StackPanel>
+                    <ItemsControl ItemsSource="{Binding Groups}" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type vm:DuplicateGroupRow}">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Title}" Style="{StaticResource SectionHeader}" />
+                                    <Border Style="{StaticResource Group}">
+                                        <ItemsControl ItemsSource="{Binding Copies}" ItemTemplate="{StaticResource FileRow}" Focusable="False" />
+                                    </Border>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                 </StackPanel>
-                <ItemsControl ItemsSource="{Binding Groups}" Focusable="False">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate DataType="{x:Type vm:DuplicateGroupRow}">
-                            <StackPanel>
-                                <TextBlock Text="{Binding Title}" Style="{StaticResource SectionHeader}" />
-                                <Border Style="{StaticResource Group}">
-                                    <ItemsControl ItemsSource="{Binding Copies}" ItemTemplate="{StaticResource FileRow}" Focusable="False" />
-                                </Border>
-                            </StackPanel>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
             </StackPanel>
-        </StackPanel>
+        </Grid>
     </ScrollViewer>
 </UserControl>
